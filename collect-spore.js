@@ -174,12 +174,28 @@ const JOB_NAMES = {
   500:"Pirate",510:"Brawler",511:"Marauder",512:"Buccaneer",520:"Gunslinger",521:"Outlaw",522:"Corsair"
 };
 function getJobName(player) {
-  for (const value of [player.job_name,player.jobName,player.jobLabel,player.job_name_en]) {
-    if (typeof value === "string" && value.trim()) return value.trim();
+  if (!player || typeof player !== "object") return null;
+  const values = [
+    player.job_name,player.jobName,player.jobLabel,player.job_name_en,player.job_name_english,
+    player.jobTitle,player.job_title,player.className,player.class_name,
+    player.current?.job_name,player.current?.jobName,player.current?.jobLabel,
+    player.job,player.job_id,player.jobId,player.current?.job_id,player.current?.jobId
+  ];
+  for (const value of values) {
+    if (value && typeof value === "object") {
+      const nested = value.name ?? value.label ?? value.title ?? value.jobName ?? value.job_name ?? value.id ?? value.jobId ?? value.job_id ?? value.code;
+      if (nested !== undefined && nested !== null) {
+        const resolved = typeof nested === "string" && !/^\d+$/.test(nested.trim()) ? nested.trim() : (JOB_NAMES[numericValue(nested)] || null);
+        if (resolved) return resolved;
+      }
+    } else if (typeof value === "string" && value.trim() && !/^\d+$/.test(value.trim())) {
+      return value.trim();
+    } else {
+      const id = numericValue(value);
+      if (id !== null && JOB_NAMES[id]) return JOB_NAMES[id];
+    }
   }
-  if (typeof player.job === "string" && player.job.trim()) return player.job.trim();
-  const id = numericValue(player.job_id ?? player.jobId ?? player.job);
-  return id !== null ? (JOB_NAMES[id] || null) : null;
+  return null;
 }
 function enrichWithOfficialRankings(players,rankings) {
   const byName = new Map();
@@ -195,7 +211,7 @@ function enrichWithOfficialRankings(players,rankings) {
     const jobName = getJobName(official);
     if (globalRank !== null) { record.globalRank = globalRank; matched++; }
     if (jobName) { record.jobName = jobName; jobs++; }
-    const jobId = numericValue(official.job_id ?? official.jobId ?? (typeof official.job === "number" ? official.job : null));
+    const jobId = numericValue(official.job_id ?? official.jobId ?? official.current?.job_id ?? official.current?.jobId ?? (typeof official.job === "number" || (typeof official.job === "string" && /^\d+$/.test(official.job)) ? official.job : null));
     if (jobId !== null) record.jobId = jobId;
     record.rankingSource = "fantasia.ms/rankings";
   }

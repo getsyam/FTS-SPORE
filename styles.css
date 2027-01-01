@@ -43,8 +43,3 @@
 @media(max-width:1100px){.roster-row{grid-template-columns:minmax(150px,1fr) minmax(260px,1.2fr) auto}}
 @media(max-width:900px){.gainer-grid{grid-template-columns:1fr}.roster-row{grid-template-columns:1fr;gap:10px}.alt-link-form{grid-template-columns:minmax(120px,1fr) auto auto}}
 @media(max-width:620px){.alt-link-form{grid-template-columns:minmax(0,1fr) auto auto}.job-gainer-card{padding:13px}}
-
-/* Compact alt relationship editor: plain text input, not a dropdown. */
-.alt-link-form{grid-template-columns:190px auto auto;justify-content:start}.alt-link-form input{width:190px;max-width:100%}.alt-label{font-size:9px;letter-spacing:.45px;color:#9bb3dc}.roster-meta{line-height:1.5}
-@media(max-width:900px){.alt-link-form{grid-template-columns:minmax(0,190px) auto auto}.alt-link-form input{width:100%}}
-@media(max-width:620px){.alt-link-form{grid-template-columns:minmax(0,1fr) auto auto}.alt-link-form input{width:100%}}
