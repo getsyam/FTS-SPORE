@@ -14,3 +14,10 @@ This is the corrected visual and roster frontend. It does not yet fetch official
 
 ## Publish on GitHub Pages
 Upload `index.html`, `styles.css`, `app.js`, and `README.md` to the root of the `FTS-SPORE` repository. Keep the repository separate from FTNS-RANK.
+
+
+## Spore roster and history collection
+
+The supplied roster contains 237 unique character names in `roster.json`. The GitHub Actions workflow fetches each character's existing history from the FantasiaStats player API and writes `data/spore-history.json` twice daily at 08:00 and 20:00 Singapore time. The history periods are 12h, 24h, 7d, 30d and all time.
+
+The initial website roster is preloaded in browser storage. At this stage, adding or removing names in the website does not update `roster.json`; edit `roster.json` in GitHub to change the scheduled collector's roster.
