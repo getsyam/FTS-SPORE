@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
   <title>FTS | Spore Guild Observatory</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -11,7 +12,6 @@
     <a class="brand" href="#overview"><span class="brand-mark">F</span><span>FTS<span class="brand-dot">.</span></span></a>
     <div class="nav-label">SPORE WORKSPACE</div>
     <a class="nav-link active" href="#overview" data-view="overview"><span>▦</span> Overview</a>
-    <a class="nav-link" href="#activity" data-view="activity"><span>◷</span> Activity</a>
     <a class="nav-link" href="#rankings" data-view="rankings"><span>☷</span> Guild Rankings</a>
     <a class="nav-link" href="#roster" data-view="roster"><span>♙</span> Manage Roster</a>
     <div class="sidebar-tools">
@@ -26,12 +26,8 @@
         </select>
       </label>
       <div class="sidebar-clock-card">
-        <div class="sidebar-tool-label">SINGAPORE TIME · UTC+8</div>
-        <div class="sidebar-clock-value" id="clock">--:--:--</div>
-      </div>
-      <div class="sidebar-clock-card">
         <div class="sidebar-tool-label">NEXT SCHEDULED SNAPSHOT</div>
-        <div class="sidebar-clock-value countdown" id="countdown">--:--:--</div>
+        <div class="sidebar-clock-value countdown" id="countdown">--h --m</div>
         <div class="sidebar-clock-caption" id="next-label">08:00 / 20:00 SGT</div>
       </div>
     </div>
@@ -55,32 +51,20 @@
 
     <section class="view active" id="overview-view">
       <section class="stats-grid">
-        <article class="stat-card"><div class="stat-top"><span>Tracked Characters</span><span class="stat-icon blue">♙</span></div><div class="stat-number" id="stat-members">—</div><div class="stat-foot">Current Spore roster</div></article>
-        <article class="stat-card"><div class="stat-top"><span>EXP Gained</span><span class="stat-icon cyan">↗</span></div><div class="stat-number" id="stat-exp">—</div><div class="stat-foot" id="exp-period">Selected comparison period</div></article>
-        <article class="stat-card"><div class="stat-top"><span>Levels Gained</span><span class="stat-icon purple">✦</span></div><div class="stat-number" id="stat-levels">—</div><div class="stat-foot">Across tracked characters</div></article>
-        <article class="stat-card"><div class="stat-top"><span>Active Members</span><span class="stat-icon green">◉</span></div><div class="stat-number" id="stat-active">—</div><div class="stat-foot">Stat change within 7 days</div></article>
+        <article class="stat-card"><div class="stat-top"><span>New Players</span><span class="stat-icon blue">✦</span></div><div class="stat-number" id="stat-new">—</div><div class="stat-foot">First seen in selected period</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Levels Gained</span><span class="stat-icon purple">↗</span></div><div class="stat-number" id="stat-levels">—</div><div class="stat-foot">Across tracked characters</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Experience Gained</span><span class="stat-icon cyan">◈</span></div><div class="stat-number" id="stat-exp">—</div><div class="stat-foot">EXP in selected period</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Fame Earned</span><span class="stat-icon yellow">★</span></div><div class="stat-number" id="stat-fame">—</div><div class="stat-foot">Total fame gained</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Quests Completed</span><span class="stat-icon green">✓</span></div><div class="stat-number" id="stat-quests">—</div><div class="stat-foot">Total quests gained</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Cards Gained</span><span class="stat-icon pink">▤</span></div><div class="stat-number" id="stat-cards">—</div><div class="stat-foot">Total cards gained</div></article>
       </section>
-      <section class="dashboard-grid">
-        <article class="panel">
-          <div class="panel-heading"><div><div class="panel-kicker">GUILD PROGRESSION</div><h2>Top EXP Gains</h2><p class="panel-description">Highest EXP gained in the selected period.</p></div><span class="record-count" id="chart-period">12 HOURS</span></div>
-          <div id="top-gainers" class="gainer-list"><div class="empty-state">Loading guild history…</div></div>
-        </article>
-        <article class="panel">
-          <div class="panel-heading"><div><div class="panel-kicker">ROSTER STATUS</div><h2>Guild Snapshot</h2></div></div>
-          <div class="mini-stat-list">
-            <div><span>Roster source</span><strong>Spore roster</strong></div>
-            <div><span>Collection schedule</span><strong>08:00 / 20:00</strong></div>
-            <div><span>Timezone</span><strong>Singapore</strong></div>
-            <div><span>History updated</span><strong id="history-updated">—</strong></div>
-          </div>
-        </article>
-      </section>
-    </section>
 
-    <section class="view" id="activity-view">
-      <section class="panel leaderboard-panel">
-        <div class="panel-heading"><div><div class="panel-kicker">GUILD TIMELINE</div><h2>Member Activity</h2><p class="panel-description">Most recently active characters based on recorded stat changes.</p></div></div>
-        <div id="activity-list" class="activity-list"><div class="empty-state">Loading activity…</div></div>
+      <section class="panel gainers-panel">
+        <div class="panel-heading">
+          <div><div class="panel-kicker">GUILD PROGRESSION</div><h2>Top EXP Gains</h2><p class="panel-description">Top 10 characters by EXP gained in the selected period. Alt accounts are listed separately.</p></div>
+          <span class="record-count" id="chart-period">12 HOURS</span>
+        </div>
+        <div id="top-gainers" class="gainer-grid"><div class="empty-state">Loading guild history…</div></div>
       </section>
     </section>
 
@@ -104,7 +88,8 @@
         <div class="table-wrapper">
           <table>
             <thead><tr>
-              <th><button class="sort-button" data-sort="rank" aria-sort="ascending">RANK <span>↑</span></button></th>
+              <th><button class="sort-button" data-sort="guildRank" aria-sort="ascending">GUILD RANK <span>↑</span></button></th>
+              <th><button class="sort-button" data-sort="globalRank">GLOBAL RANK <span></span></button></th>
               <th><button class="sort-button" data-sort="name">CHARACTER <span></span></button></th>
               <th><button class="sort-button" data-sort="job">JOB <span></span></button></th>
               <th><button class="sort-button" data-sort="level">LEVEL <span></span></button></th>
@@ -114,7 +99,7 @@
               <th><button class="sort-button" data-sort="cards">CARDS <span></span></button></th>
               <th><button class="sort-button" data-sort="status">STATUS <span></span></button></th>
             </tr></thead>
-            <tbody id="ranking-body"><tr><td colspan="9" class="empty-state">Loading Spore rankings…</td></tr></tbody>
+            <tbody id="ranking-body"><tr><td colspan="10" class="empty-state">Loading Spore rankings…</td></tr></tbody>
           </table>
         </div>
         <div class="table-footer"><span id="table-count">0 records</span><span>GUILD ONLY · SPORE</span></div>
