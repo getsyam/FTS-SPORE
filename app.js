@@ -123,11 +123,22 @@ function statusFor(name) {
   return {key:"inactive",label:"Inactive",age};
 }
 function statusHTML(status) { return `<span class="status-pill status-${status.key}">${status.label}</span>`; }
+const JOB_NAMES = {
+  0:"Beginner",100:"Warrior",110:"Fighter",111:"Crusader",112:"Hero",
+  120:"Page",121:"White Knight",122:"Paladin",130:"Spearman",131:"Dragon Knight",132:"Dark Knight",
+  200:"Magician",210:"Fire Poison Wizard",211:"Fire Poison Mage",212:"Fire Poison Arch Mage",
+  220:"Ice Lightning Wizard",221:"Ice Lightning Mage",222:"Ice Lightning Arch Mage",230:"Cleric",231:"Priest",232:"Bishop",
+  300:"Archer",310:"Hunter",311:"Ranger",312:"Bowmaster",320:"Crossbowman",321:"Sniper",322:"Marksman",
+  400:"Thief",410:"Assassin",411:"Hermit",412:"Night Lord",420:"Bandit",421:"Chief Bandit",422:"Shadower",
+  500:"Pirate",510:"Brawler",511:"Marauder",512:"Buccaneer",520:"Gunslinger",521:"Outlaw",522:"Corsair"
+};
 function jobFor(name) {
   const record = getRecord(name);
   const candidates = [record?.jobName,record?.job_name,record?.jobLabel,record?.current?.jobName,record?.job];
   const found = candidates.find(value => typeof value === "string" && value.trim());
-  return found || "—";
+  if (found) return found.trim();
+  const id = numericOrNull(record?.jobId ?? record?.job_id ?? record?.job ?? record?.current?.jobId ?? record?.current?.job);
+  return id !== null ? (JOB_NAMES[id] || "—") : "—";
 }
 function numericOrNull(value) {
   const n = Number(value);
@@ -196,8 +207,7 @@ function renderRankings() {
     return;
   }
   $("ranking-body").innerHTML = rows.map(row => {
-    const main = altLinks[row.name] || Object.entries(altLinks).find(([alt]) => alt.toLowerCase() === row.name.toLowerCase())?.[1];
-    const alt = main ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>` : "";
+    const alt = relationshipHTML(row.name);
     const exp = row.experience === null ? "—" : shortNum(row.experience);
     return `<tr>
       <td>${num(row.guildRank)}</td><td>${num(row.globalRank)}</td>
@@ -228,6 +238,16 @@ function getAltsFor(name) {
     .map(([alt]) => canonicalRosterName(alt) || alt)
     .sort((a,b) => a.localeCompare(b));
 }
+function relationshipLabel(name) {
+  const main = getMainFor(name);
+  if (main) return `MAIN: ${main}`;
+  const alts = getAltsFor(name);
+  return alts.length ? `ALT: ${alts.join(", ")}` : "";
+}
+function relationshipHTML(name) {
+  const label = relationshipLabel(name);
+  return label ? `<span class="alt-label">${esc(label)}</span>` : "";
+}
 function saveAltRelationship(altName, mainInput) {
   const alt = canonicalRosterName(altName);
   const typedMain = String(mainInput || "").trim();
@@ -253,19 +273,19 @@ function renderRoster() {
     $("roster-list").innerHTML = `<div class="empty-state">Your roster is empty. Add a character above to get started.</div>`;
     return;
   }
-  $("roster-list").innerHTML = `<datalist id="roster-name-suggestions">${roster.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` + roster.map((name,index) => {
+  $("roster-list").innerHTML = roster.map((name,index) => {
     const linked = getMainFor(name);
     const linkedAlts = getAltsFor(name);
     const status = statusFor(name);
     const relationship = linked
-      ? `ALT OF ${esc(linked)}`
+      ? `MAIN: ${esc(linked)}`
       : linkedAlts.length
-        ? `MAIN ACCOUNT · ${linkedAlts.length} ALT${linkedAlts.length === 1 ? "" : "S"}: ${linkedAlts.map(esc).join(", ")}`
-        : "MAIN ACCOUNT / UNLINKED";
+        ? `ALT: ${linkedAlts.map(esc).join(", ")}`
+        : "NO ALT LINK";
     return `<div class="roster-row">
       <div class="roster-member-info"><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${status.label} · ${relationship}</div></div>
       <form class="alt-link-form" data-alt-form="${esc(name)}">
-        <label><span class="sidebar-tool-label">ALT ACCOUNT OF</span><input type="text" name="main" list="roster-name-suggestions" value="${esc(linked)}" placeholder="Type main character name" autocomplete="off" maxlength="32"></label>
+        <label><span class="sidebar-tool-label">MAIN CHARACTER</span><input type="text" name="main" value="${esc(linked)}" placeholder="Main name" autocomplete="off" maxlength="32"></label>
         <button class="save-alt-button" type="submit">Save</button>
         <button class="unlink-alt-button" type="button" data-unlink="${esc(name)}" title="Remove alt link">Clear</button>
       </form>
@@ -307,16 +327,12 @@ function renderOverview() {
   const changes = name => getChange(name);
   const anchor = parseTimestamp(historyData.lastUpdated) || Date.now();
   const start = periodStart(currentPeriod,anchor);
-  const newPlayers = roster.filter(name => {
-    const firstSeen = parseTimestamp(getRecord(name)?.firstSeen);
-    return Number.isFinite(firstSeen) && firstSeen > start && firstSeen <= anchor;
-  }).length;
   const total = key => roster.reduce((sum,name) => {
     const value = Number(changes(name)[key]);
     return sum + (Number.isFinite(value) && value > 0 ? value : 0);
   },0);
   const exp = rows.reduce((sum,row) => sum + Math.max(0,row.experience || 0),0);
-  $("stat-new").textContent = num(newPlayers);
+  $("stat-new").textContent = num(roster.length);
   $("stat-levels").textContent = num(total("level"));
   $("stat-exp").textContent = shortNum(exp);
   $("stat-fame").textContent = num(total("fame"));
@@ -333,8 +349,7 @@ function renderOverview() {
     const gainers = rows.filter(row => row.experience > 0 && row.level !== null && row.level >= tier.min && row.level <= tier.max)
       .sort((a,b) => b.experience-a.experience || a.name.localeCompare(b.name)).slice(0,10);
     const list = gainers.length ? gainers.map((row,index) => {
-      const main = getMainFor(row.name);
-      const alt = main ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>` : "";
+      const alt = relationshipHTML(row.name);
       return `<div class="gainer-row"><div class="gainer-rank">${String(index+1).padStart(2,"0")}</div><div class="gainer-main"><div class="gainer-name">${esc(row.name)}${alt}</div><div class="gainer-meta">${esc(row.job)} · Level ${num(row.level)}</div></div><div class="gainer-value">+${shortNum(row.experience)}</div></div>`;
     }).join("") : `<div class="empty-state">No EXP gains in this job tier.</div>`;
     return `<section class="job-gainer-card"><div class="job-gainer-heading"><h3>${tier.title}</h3><span>TOP 10</span></div><div class="job-gainer-list">${list}</div></section>`;
