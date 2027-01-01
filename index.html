@@ -15,39 +15,129 @@
     <a class="nav-link" href="#rankings" data-view="rankings"><span>☷</span> Guild Rankings</a>
     <a class="nav-link" href="#roster" data-view="roster"><span>♙</span> Manage Roster</a>
     <div class="sidebar-tools">
-      <label class="sidebar-period-control" for="period"><span class="sidebar-tool-label">COMPARISON PERIOD</span>
-        <select id="period"><option value="12h">12 hours</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="all">All time</option></select>
+      <label class="sidebar-period-control" for="period">
+        <span class="sidebar-tool-label">COMPARISON PERIOD</span>
+        <select id="period">
+          <option value="12h">12 hours</option>
+          <option value="24h">24 hours</option>
+          <option value="7d">7 days</option>
+          <option value="30d">30 days</option>
+          <option value="all">All time</option>
+        </select>
       </label>
-      <div class="sidebar-clock-card"><div class="sidebar-tool-label">SINGAPORE TIME · UTC+8</div><div class="sidebar-clock-value" id="clock">--:--:--</div></div>
-      <div class="sidebar-clock-card"><div class="sidebar-tool-label">NEXT SCHEDULED SNAPSHOT</div><div class="sidebar-clock-value countdown" id="countdown">--:--:--</div><div class="sidebar-clock-caption" id="next-label">08:00 / 20:00 SGT</div></div>
+      <div class="sidebar-clock-card">
+        <div class="sidebar-tool-label">SINGAPORE TIME · UTC+8</div>
+        <div class="sidebar-clock-value" id="clock">--:--:--</div>
+      </div>
+      <div class="sidebar-clock-card">
+        <div class="sidebar-tool-label">NEXT SCHEDULED SNAPSHOT</div>
+        <div class="sidebar-clock-value countdown" id="countdown">--:--:--</div>
+        <div class="sidebar-clock-caption" id="next-label">08:00 / 20:00 SGT</div>
+      </div>
     </div>
-    <div class="sidebar-bottom"><div class="sidebar-status"><span class="status-dot"></span> Spore guild tracker</div><div class="sidebar-version">FTS COMMUNITY PROJECT</div></div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-status"><span class="status-dot"></span> Spore guild tracker</div>
+      <div class="sidebar-version">FTS COMMUNITY PROJECT</div>
+    </div>
   </aside>
 
   <main class="main-content">
-    <header class="topbar"><div><div class="breadcrumb">FANTASIA <span>/</span> SPORE GUILD</div><h1 id="page-title">Guild Overview</h1></div><div class="topbar-right"><div class="live-indicator"><span class="status-dot"></span> ROSTER TRACKER</div><div class="updated-label" id="updated-label">FANTASIASTATS · HISTORY SOURCE</div></div></header>
+    <header class="topbar">
+      <div>
+        <div class="breadcrumb">FANTASIA <span>/</span> SPORE GUILD</div>
+        <h1 id="page-title">Guild Overview</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="live-indicator"><span class="status-dot"></span> ROSTER TRACKER</div>
+        <div class="updated-label" id="updated-label">LOADING DATA</div>
+      </div>
+    </header>
 
     <section class="view active" id="overview-view">
       <section class="stats-grid">
-        <article class="stat-card"><div class="stat-top"><span>Tracked Characters</span><span class="stat-icon blue">♙</span></div><div class="stat-number" id="stat-members">0</div><div class="stat-foot">Current Spore roster</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Tracked Characters</span><span class="stat-icon blue">♙</span></div><div class="stat-number" id="stat-members">—</div><div class="stat-foot">Current Spore roster</div></article>
         <article class="stat-card"><div class="stat-top"><span>EXP Gained</span><span class="stat-icon cyan">↗</span></div><div class="stat-number" id="stat-exp">—</div><div class="stat-foot" id="exp-period">Selected comparison period</div></article>
         <article class="stat-card"><div class="stat-top"><span>Levels Gained</span><span class="stat-icon purple">✦</span></div><div class="stat-number" id="stat-levels">—</div><div class="stat-foot">Across tracked characters</div></article>
-        <article class="stat-card"><div class="stat-top"><span>Active Members</span><span class="stat-icon green">◉</span></div><div class="stat-number" id="stat-active">—</div><div class="stat-foot">Changed EXP in selected period</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Active Members</span><span class="stat-icon green">◉</span></div><div class="stat-number" id="stat-active">—</div><div class="stat-foot">Stat change within 7 days</div></article>
       </section>
       <section class="dashboard-grid">
-        <article class="panel"><div class="panel-heading"><div><div class="panel-kicker">GUILD PROGRESSION</div><h2>EXP Gained by Member</h2><p class="panel-description">Historical EXP recorded by FantasiaStats.</p></div><span class="record-count" id="chart-period">12 HOURS</span></div><div class="empty-chart"><div class="empty-chart-icon">⌁</div><strong>Waiting for the first snapshot</strong><span>Member EXP history will appear after the first FantasiaStats sync.</span></div></article>
-        <article class="panel"><div class="panel-heading"><div><div class="panel-kicker">ROSTER STATUS</div><h2>Guild Snapshot</h2></div></div><div class="mini-stat-list"><div><span>Roster source</span><strong>Manual setup</strong></div><div><span>Collection schedule</span><strong>08:00 / 20:00</strong></div><div><span>Timezone</span><strong>Singapore</strong></div><div><span>History</span><strong>Pending setup</strong></div></div></article>
+        <article class="panel">
+          <div class="panel-heading"><div><div class="panel-kicker">GUILD PROGRESSION</div><h2>Top EXP Gains</h2><p class="panel-description">Highest EXP gained in the selected period.</p></div><span class="record-count" id="chart-period">12 HOURS</span></div>
+          <div id="top-gainers" class="gainer-list"><div class="empty-state">Loading guild history…</div></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><div class="panel-kicker">ROSTER STATUS</div><h2>Guild Snapshot</h2></div></div>
+          <div class="mini-stat-list">
+            <div><span>Roster source</span><strong>Spore roster</strong></div>
+            <div><span>Collection schedule</span><strong>08:00 / 20:00</strong></div>
+            <div><span>Timezone</span><strong>Singapore</strong></div>
+            <div><span>History updated</span><strong id="history-updated">—</strong></div>
+          </div>
+        </article>
       </section>
-      <section class="panel leaderboard-panel"><div class="panel-heading leaderboard-heading"><div><div class="panel-kicker">MEMBER HIGHLIGHTS</div><h2>Top EXP Gains</h2><p class="panel-description">Highest progression in the selected period.</p></div><span class="record-count">TOP 10</span></div><div class="empty-state">No history data yet. Run the FantasiaStats sync to populate guild progression.</div></section>
     </section>
 
-    <section class="view" id="activity-view"><section class="panel leaderboard-panel"><div class="panel-heading"><div><div class="panel-kicker">GUILD TIMELINE</div><h2>Member Activity</h2><p class="panel-description">EXP and level changes recorded between scheduled snapshots.</p></div></div><div class="empty-state">Activity will appear after the first scheduled snapshot.</div></section></section>
+    <section class="view" id="activity-view">
+      <section class="panel leaderboard-panel">
+        <div class="panel-heading"><div><div class="panel-kicker">GUILD TIMELINE</div><h2>Member Activity</h2><p class="panel-description">Most recently active characters based on recorded stat changes.</p></div></div>
+        <div id="activity-list" class="activity-list"><div class="empty-state">Loading activity…</div></div>
+      </section>
+    </section>
 
-    <section class="view" id="rankings-view"><section class="panel leaderboard-panel"><div class="panel-heading leaderboard-heading"><div><div class="panel-kicker">SPORE DATABASE</div><h2>Guild Rankings</h2><p class="panel-description">Only characters included in the Spore roster are shown.</p></div><span class="record-count" id="ranking-count">0 MEMBERS</span></div><div class="filters"><input id="member-search" type="search" placeholder="Search Spore member..." aria-label="Search members"><select id="job-filter"><option value="all">ALL JOBS</option><option>Beginner</option><option>Warrior</option><option>Magician</option><option>Archer</option><option>Thief</option><option>Pirate</option></select></div><div class="table-wrapper"><table><thead><tr><th>RANK</th><th>CHARACTER</th><th>JOB</th><th>LEVEL</th><th>EXPERIENCE</th><th>EXP GAINED</th><th>STATUS</th></tr></thead><tbody id="ranking-body"><tr><td colspan="7" class="empty-state">Add members to begin building the guild ranking.</td></tr></tbody></table></div><div class="table-footer"><span>GUILD ONLY · SPORE</span><span id="table-count">0 records</span></div></section></section>
+    <section class="view" id="rankings-view">
+      <section class="panel leaderboard-panel">
+        <div class="panel-heading leaderboard-heading">
+          <div><div class="panel-kicker">SPORE DATABASE</div><h2>Guild Rankings</h2><p class="panel-description">All roster characters are ranked individually, including alt accounts.</p></div>
+          <span class="record-count" id="ranking-count">0 MEMBERS</span>
+        </div>
+        <div class="filters">
+          <input id="member-search" type="search" placeholder="Search Spore member…" aria-label="Search members">
+          <select id="job-filter" aria-label="Filter by job">
+            <option value="all">ALL JOBS</option>
+            <option>Beginner</option><option>Warrior</option><option>Magician</option><option>Archer</option><option>Thief</option><option>Pirate</option>
+          </select>
+          <select id="status-filter" aria-label="Filter by activity status">
+            <option value="all">ALL STATUSES</option>
+            <option value="active">ACTIVE</option><option value="semi">SEMI ACTIVE</option><option value="inactive">INACTIVE</option><option value="unknown">NO RECENT DATA</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th><button class="sort-button" data-sort="rank" aria-sort="ascending">RANK <span>↑</span></button></th>
+              <th><button class="sort-button" data-sort="name">CHARACTER <span></span></button></th>
+              <th><button class="sort-button" data-sort="job">JOB <span></span></button></th>
+              <th><button class="sort-button" data-sort="level">LEVEL <span></span></button></th>
+              <th><button class="sort-button" data-sort="experience">EXPERIENCE <span></span></button></th>
+              <th><button class="sort-button" data-sort="fame">FAME <span></span></button></th>
+              <th><button class="sort-button" data-sort="quests">QUESTS <span></span></button></th>
+              <th><button class="sort-button" data-sort="cards">CARDS <span></span></button></th>
+              <th><button class="sort-button" data-sort="status">STATUS <span></span></button></th>
+            </tr></thead>
+            <tbody id="ranking-body"><tr><td colspan="9" class="empty-state">Loading Spore rankings…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span id="table-count">0 records</span><span>GUILD ONLY · SPORE</span></div>
+      </section>
+    </section>
 
-    <section class="view" id="roster-view"><section class="panel leaderboard-panel"><div class="panel-heading"><div><div class="panel-kicker">ROSTER CONTROL</div><h2>Manage Spore Members</h2><p class="panel-description">Add or remove characters from this tracker. The initial Spore roster is preloaded. Changes are saved in this browser.</p></div><span class="record-count" id="roster-count">0 MEMBERS</span></div><form class="add-member-form" id="add-form"><input id="new-member" type="text" maxlength="24" placeholder="Enter character name" autocomplete="off" required><button type="submit">＋ Add Member</button></form><button class="remove-button" id="export-roster" type="button">Export roster.json</button><div class="notice">Roster preloaded from your supplied guild list. After adding or removing members, export roster.json and replace the repository copy so the scheduled FantasiaStats collector uses the same list.</div><div class="roster-list" id="roster-list"><div class="empty-state">Your roster is empty. Add a character above to get started.</div></div></section></section>
+    <section class="view" id="roster-view">
+      <section class="panel">
+        <div class="panel-heading"><div><div class="panel-kicker">GUILD MEMBERS</div><h2>Manage Roster</h2><p class="panel-description">Add or remove characters and link alt accounts to their main character.</p></div><span class="record-count" id="roster-count">0 MEMBERS</span></div>
+        <form class="add-member-form" id="add-form">
+          <input id="new-member" type="text" maxlength="32" placeholder="Character name" autocomplete="off" required>
+          <button type="submit">Add character</button>
+        </form>
+        <div class="notice">Alt accounts remain visible as separate rows in Guild Rankings. Linking an alt only adds an “ALT OF [MAIN]” label beneath its name.</div>
+        <div class="roster-actions">
+          <button class="secondary-button" id="export-roster" type="button">Export roster.json</button>
+          <button class="secondary-button" id="export-alts" type="button">Export alt-links.json</button>
+        </div>
+        <div id="roster-list" class="roster-list"><div class="empty-state">Loading roster…</div></div>
+      </section>
+    </section>
 
-    <footer><span>FTS · SPORE GUILD OBSERVATORY</span><span>AN UNOFFICIAL FANTASIA COMMUNITY PROJECT</span></footer>
+    <footer><span>FTS COMMUNITY ANALYTICS</span><span>NOT AN OFFICIAL MAPLESTORY SERVICE</span></footer>
   </main>
   <script src="app.js"></script>
 </body>

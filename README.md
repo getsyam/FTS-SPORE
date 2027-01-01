@@ -1,23 +1,34 @@
-# FTS-SPORE
+# FTS-SPORE v4
 
-A separate Spore guild tracker frontend using the FTNS-RANK visual language.
+This is a front-end update for the existing FTS-SPORE repository.
 
-## Included in this version
-- FTNS style sidebar, dark navy panels, compact typography, and blue/cyan accents.
-- Overview, activity, guild rankings, and roster management views.
-- Manual add/remove roster controls. Entries persist in the current browser using localStorage.
-- Comparison period selector: 12h, 24h, 3d, 7d, 14d, 30d.
-- Singapore clock and countdown to the next 08:00 / 20:00 SGT collection window.
+## What changed
+- Clickable sorting for Rank, Character, Job, Level, Experience, Fame, Quests, Cards and Status.
+- Activity rules: Active within 7 days; Semi Active from 8 through 29 days; Inactive at 30 days or more.
+- Characters without a usable activity timestamp show No recent data.
+- Alt accounts remain individual ranking rows and display `ALT OF [MAIN]` beneath the character name.
+- Roster manager can add/remove characters and link/unlink alts.
+- Export buttons create `roster.json` and `alt-links.json` for syncing changes to GitHub.
+- Reads the existing `roster.json` and `data/spore-history.json`. Does not replace the collector or workflow.
 
-## Important current limitation
-This is the corrected visual and roster frontend. It does not yet fetch official rankings, detect guild membership, or store historical snapshots. The official rankings source must be checked for guild membership fields before automatic Spore roster discovery can be promised. A backend collector and persistent database are also required for scheduled snapshots and cross-device history.
+## Install
+Upload and replace only:
+- `index.html`
+- `styles.css`
+- `app.js`
 
-## Publish on GitHub Pages
-Upload `index.html`, `styles.css`, `app.js`, and `README.md` to the root of the `FTS-SPORE` repository. Keep the repository separate from FTNS-RANK.
+Also upload the included `alt-links.json` as a new root file.
 
+Do not replace or delete your existing:
+- `roster.json`
+- `collect-spore.js`
+- `.github/workflows/update-spore-history.yml`
+- `data/spore-history.json`
 
-## Spore roster and history collection
+## Important data limitation
+FantasiaStats history supplies rank, level, fame, quests, cards and EXP changes. It does not currently provide a job field in the collector output, so the Job column displays `—` unless a job value is added to the player history data later. The dashboard does not invent job values.
 
-The supplied roster contains 237 unique character names in `roster.json`. The GitHub Actions workflow fetches each character's existing history from the FantasiaStats player API and writes `data/spore-history.json` twice daily at 08:00 and 20:00 Singapore time. The history periods are 12h, 24h, 7d, 30d and all time.
+Roster and alt edits are stored in this browser. To sync them to GitHub, use the export buttons in Manage Roster and upload the exported JSON files to the repository. Alt links do not remove characters from rankings.
 
-The initial website roster is preloaded in browser storage. At this stage, adding or removing names in the website does not update `roster.json`; edit `roster.json` in GitHub to change the scheduled collector's roster.
+## Status calculation
+The dashboard uses the most recent available stat-change timestamp from the history record. If no usable timestamp exists, it displays `No recent data` rather than guessing.
