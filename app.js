@@ -70,6 +70,29 @@ function getRecord(name) { return playersByName[String(name).toLowerCase()] || n
 function getCurrent(name) { return getRecord(name)?.current || {}; }
 function getChange(name, period=currentPeriod) { return getRecord(name)?.changes?.[period] || {}; }
 function getExperience(name) {
+  const record = getRecord(name);
+  if (!record) return null;
+  // Calculate the selected EXP window directly from the stored history points.
+  // This keeps the rankings table responsive even when an older history JSON
+  // still contains identical precomputed 12h and 24h values.
+  const points = Array.isArray(record.chartPoints) ? record.chartPoints : [];
+  if (currentPeriod === "all") {
+    const total = numericOrNull(record.totalExpGained);
+    if (total !== null) return total;
+  } else if (points.length) {
+    const duration = {"12h":12*3600000,"24h":24*3600000,"7d":7*86400000,"30d":30*86400000}[currentPeriod];
+    if (duration) {
+      const latestSeconds = Math.max(...points.map(point => Number(point[0]) || 0));
+      if (latestSeconds > 0) {
+        const cutoff = latestSeconds*1000-duration+5*60*1000;
+        return points.reduce((sum,point) => {
+          const timestamp = Number(point[0])*1000;
+          const gained = Number(point[2]);
+          return timestamp > cutoff && timestamp <= latestSeconds*1000 && Number.isFinite(gained) && gained > 0 ? sum+gained : sum;
+        },0);
+      }
+    }
+  }
   const value = getChange(name).experience;
   return value === null || value === undefined || value === "" ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
 }
@@ -165,8 +188,11 @@ function renderRankings() {
   const rows = sortedRows();
   $("ranking-count").textContent = `${roster.length} MEMBERS`;
   $("table-count").textContent = `${rows.length} characters shown`;
+  const periodLabel = {"12h":"12H","24h":"24H","7d":"7D","30d":"30D","all":"ALL TIME"}[currentPeriod] || currentPeriod.toUpperCase();
+  const expHeader = document.querySelector('[data-sort="experience"]');
+  if (expHeader) expHeader.firstChild.textContent = `EXP GAIN (${periodLabel}) `;
   if (!rows.length) {
-    $("ranking-body").innerHTML = `<tr><td colspan="10" class="empty-state">No matching Spore characters.</td></tr>`;
+    $("ranking-body").innerHTML = `<tr><td colspan="11" class="empty-state">No matching Spore characters.</td></tr>`;
     return;
   }
   $("ranking-body").innerHTML = rows.map(row => {
@@ -179,6 +205,7 @@ function renderRankings() {
       <td>${esc(row.job)}</td><td>${num(row.level)}</td><td>${exp}</td>
       <td>${num(row.fame)}</td><td>${num(row.quests)}</td><td>${num(row.cards)}</td>
       <td>${statusHTML({key:row.status,label:row.statusLabel})}</td>
+      <td><a class="profile-link" href="https://fantasiastats.win/player/${encodeURIComponent(row.name)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(row.name)} on FantasiaStats">OPEN ↗</a></td>
     </tr>`;
   }).join("");
   document.querySelectorAll(".sort-button").forEach(button => {
@@ -187,42 +214,90 @@ function renderRankings() {
     button.querySelector("span").textContent = active ? (sortDirection === 1 ? "↑" : "↓") : "";
   });
 }
+function canonicalRosterName(value) {
+  const wanted = String(value || "").trim().toLowerCase();
+  return roster.find(name => name.toLowerCase() === wanted) || null;
+}
+function getMainFor(name) {
+  const entry = Object.entries(altLinks).find(([alt]) => alt.toLowerCase() === name.toLowerCase());
+  return entry ? entry[1] : "";
+}
+function getAltsFor(name) {
+  return Object.entries(altLinks)
+    .filter(([,main]) => String(main).toLowerCase() === name.toLowerCase())
+    .map(([alt]) => canonicalRosterName(alt) || alt)
+    .sort((a,b) => a.localeCompare(b));
+}
+function saveAltRelationship(altName, mainInput) {
+  const alt = canonicalRosterName(altName);
+  const typedMain = String(mainInput || "").trim();
+  if (!alt) return {ok:false,message:"Alt character is not in the roster."};
+  if (!typedMain) {
+    delete altLinks[alt];
+    saveAlts();
+    return {ok:true};
+  }
+  const main = canonicalRosterName(typedMain);
+  if (!main) return {ok:false,message:"Enter a main character that is already in the roster."};
+  if (main.toLowerCase() === alt.toLowerCase()) return {ok:false,message:"A character cannot be its own main account."};
+  if (getMainFor(main)) return {ok:false,message:`${main} is already linked as an alt. Choose its main account instead.`};
+  // Remove any previous link for this alt, then store one canonical alt -> main link.
+  for (const key of Object.keys(altLinks)) if (key.toLowerCase() === alt.toLowerCase()) delete altLinks[key];
+  altLinks[alt] = main;
+  saveAlts();
+  return {ok:true};
+}
 function renderRoster() {
   $("roster-count").textContent = `${roster.length} MEMBERS`;
   if (!roster.length) {
     $("roster-list").innerHTML = `<div class="empty-state">Your roster is empty. Add a character above to get started.</div>`;
     return;
   }
-  const options = [`<option value="">Main account / no alt link</option>`, ...roster.map(name => `<option value="${esc(name)}">${esc(name)}</option>`)];
-  $("roster-list").innerHTML = roster.map((name,index) => {
-    const linked = altLinks[name] || "";
+  $("roster-list").innerHTML = `<datalist id="roster-name-suggestions">${roster.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` + roster.map((name,index) => {
+    const linked = getMainFor(name);
+    const linkedAlts = getAltsFor(name);
     const status = statusFor(name);
-    const optionMarkup = options.map(option => {
-      const value = option.match(/value="([^"]*)"/)?.[1] ?? "";
-      return option.replace(`value="${value}"`, `value="${value}"${value.toLowerCase() === linked.toLowerCase() ? " selected" : ""}`);
-    }).join("");
+    const relationship = linked
+      ? `ALT OF ${esc(linked)}`
+      : linkedAlts.length
+        ? `MAIN ACCOUNT · ${linkedAlts.length} ALT${linkedAlts.length === 1 ? "" : "S"}: ${linkedAlts.map(esc).join(", ")}`
+        : "MAIN ACCOUNT / UNLINKED";
     return `<div class="roster-row">
-      <div><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${status.label}${linked ? ` · Alt of ${esc(linked)}` : " · Main / unlinked"}</div></div>
-      <label><span class="sidebar-tool-label">ALT ACCOUNT OF</span><select data-alt="${esc(name)}">${optionMarkup}</select></label>
+      <div class="roster-member-info"><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${status.label} · ${relationship}</div></div>
+      <form class="alt-link-form" data-alt-form="${esc(name)}">
+        <label><span class="sidebar-tool-label">ALT ACCOUNT OF</span><input type="text" name="main" list="roster-name-suggestions" value="${esc(linked)}" placeholder="Type main character name" autocomplete="off" maxlength="32"></label>
+        <button class="save-alt-button" type="submit">Save</button>
+        <button class="unlink-alt-button" type="button" data-unlink="${esc(name)}" title="Remove alt link">Clear</button>
+      </form>
       <button class="remove-button" data-remove="${esc(name)}" type="button">Remove</button>
     </div>`;
   }).join("");
-  $("roster-list").querySelectorAll("[data-alt]").forEach(select => select.addEventListener("change", () => {
-    const name = select.dataset.alt;
-    const main = select.value;
-    if (!main) delete altLinks[name];
-    else if (main.toLowerCase() === name.toLowerCase()) { select.value = ""; return; }
-    else altLinks[name] = main;
+  $("roster-list").querySelectorAll("[data-alt-form]").forEach(form => form.addEventListener("submit",event => {
+    event.preventDefault();
+    const name = form.dataset.altForm;
+    const input = form.elements.main;
+    const result = saveAltRelationship(name,input.value);
+    if (!result.ok) {
+      input.setCustomValidity(result.message);
+      input.reportValidity();
+      input.setCustomValidity("");
+    }
+  }));
+  $("roster-list").querySelectorAll("[data-unlink]").forEach(button => button.addEventListener("click",() => {
+    const name = button.dataset.unlink;
+    for (const key of Object.keys(altLinks)) if (key.toLowerCase() === name.toLowerCase()) delete altLinks[key];
     saveAlts();
   }));
-  $("roster-list").querySelectorAll("[data-remove]").forEach(button => button.addEventListener("click", () => {
+  $("roster-list").querySelectorAll("[data-remove]").forEach(button => button.addEventListener("click",() => {
     const name = button.dataset.remove;
     roster = roster.filter(n => n.toLowerCase() !== name.toLowerCase());
-    delete altLinks[name];
-    for (const [alt,main] of Object.entries(altLinks)) if (main.toLowerCase() === name.toLowerCase()) delete altLinks[alt];
+    for (const [alt,main] of Object.entries(altLinks)) {
+      if (alt.toLowerCase() === name.toLowerCase() || String(main).toLowerCase() === name.toLowerCase()) delete altLinks[alt];
+    }
     saveRoster(); saveAlts();
   }));
 }
+
 function periodStart(period, anchor) {
   const duration = {"12h":12*3600000,"24h":24*3600000,"7d":7*86400000,"30d":30*86400000}[period];
   return duration ? anchor-duration : -Infinity;
@@ -248,11 +323,23 @@ function renderOverview() {
   $("stat-quests").textContent = num(total("quests"));
   $("stat-cards").textContent = num(total("cards"));
   $("chart-period").textContent = $("period").selectedOptions[0].text.toUpperCase();
-  const gainers = rows.filter(row => row.experience > 0).sort((a,b) => b.experience-a.experience || a.name.localeCompare(b.name)).slice(0,10);
-  $("top-gainers").innerHTML = gainers.length ? gainers.map((row,index) => {
-    const alt = altLinks[row.name] ? `<span class="alt-label">ALT OF ${esc(altLinks[row.name].toUpperCase())}</span>` : "";
-    return `<div class="gainer-row"><div class="gainer-rank">${String(index+1).padStart(2,"0")}</div><div class="gainer-main"><div class="gainer-name">${esc(row.name)}${alt}</div><div class="gainer-meta">${esc(row.job)} · Level ${num(row.level)}</div></div><div class="gainer-value">+${shortNum(row.experience)}</div></div>`;
-  }).join("") : `<div class="empty-state">No EXP gains recorded for this period.</div>`;
+  const tiers = [
+    {key:"first",title:"1ST JOB",min:0,max:29},
+    {key:"second",title:"2ND JOB",min:30,max:69},
+    {key:"third",title:"3RD JOB",min:70,max:119},
+    {key:"fourth",title:"4TH JOB",min:120,max:Infinity}
+  ];
+  const tierCards = tiers.map(tier => {
+    const gainers = rows.filter(row => row.experience > 0 && row.level !== null && row.level >= tier.min && row.level <= tier.max)
+      .sort((a,b) => b.experience-a.experience || a.name.localeCompare(b.name)).slice(0,10);
+    const list = gainers.length ? gainers.map((row,index) => {
+      const main = getMainFor(row.name);
+      const alt = main ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>` : "";
+      return `<div class="gainer-row"><div class="gainer-rank">${String(index+1).padStart(2,"0")}</div><div class="gainer-main"><div class="gainer-name">${esc(row.name)}${alt}</div><div class="gainer-meta">${esc(row.job)} · Level ${num(row.level)}</div></div><div class="gainer-value">+${shortNum(row.experience)}</div></div>`;
+    }).join("") : `<div class="empty-state">No EXP gains in this job tier.</div>`;
+    return `<section class="job-gainer-card"><div class="job-gainer-heading"><h3>${tier.title}</h3><span>TOP 10</span></div><div class="job-gainer-list">${list}</div></section>`;
+  }).join("");
+  $("top-gainers").innerHTML = tierCards;
 }
 function renderAll() {
   buildGuildRanks();

@@ -61,7 +61,7 @@
 
       <section class="panel gainers-panel">
         <div class="panel-heading">
-          <div><div class="panel-kicker">GUILD PROGRESSION</div><h2>Top EXP Gains</h2><p class="panel-description">Top 10 characters by EXP gained in the selected period. Alt accounts are listed separately.</p></div>
+          <div><div class="panel-kicker">GUILD PROGRESSION</div><h2>Top EXP Gains</h2><p class="panel-description">Top 10 EXP gainers in each job advancement tier. Alt accounts are ranked separately.</p></div>
           <span class="record-count" id="chart-period">12 HOURS</span>
         </div>
         <div id="top-gainers" class="gainer-grid"><div class="empty-state">Loading guild history…</div></div>
@@ -86,7 +86,10 @@
           </select>
         </div>
         <div class="table-wrapper">
-          <table>
+          <table class="rankings-table">
+            <colgroup>
+              <col class="col-guild-rank"><col class="col-global-rank"><col class="col-character"><col class="col-job"><col class="col-level"><col class="col-exp"><col class="col-fame"><col class="col-quests"><col class="col-cards"><col class="col-status"><col class="col-profile">
+            </colgroup>
             <thead><tr>
               <th><button class="sort-button" data-sort="guildRank" aria-sort="ascending">GUILD RANK <span>↑</span></button></th>
               <th><button class="sort-button" data-sort="globalRank">GLOBAL RANK <span></span></button></th>
@@ -98,8 +101,9 @@
               <th><button class="sort-button" data-sort="quests">QUESTS <span></span></button></th>
               <th><button class="sort-button" data-sort="cards">CARDS <span></span></button></th>
               <th><button class="sort-button" data-sort="status">STATUS <span></span></button></th>
+              <th class="profile-heading">PROFILE</th>
             </tr></thead>
-            <tbody id="ranking-body"><tr><td colspan="10" class="empty-state">Loading Spore rankings…</td></tr></tbody>
+            <tbody id="ranking-body"><tr><td colspan="11" class="empty-state">Loading Spore rankings…</td></tr></tbody>
           </table>
         </div>
         <div class="table-footer"><span id="table-count">0 records</span><span>GUILD ONLY · SPORE</span></div>

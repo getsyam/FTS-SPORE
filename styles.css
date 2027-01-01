@@ -4,3 +4,42 @@
 @media(max-width:1200px){.main-content{padding:28px 24px}.stats-grid{gap:12px}.stat-card{padding:17px;min-height:135px}.stat-number{font-size:30px}.gainer-grid{column-gap:18px}}
 @media(max-width:900px){.sidebar{width:190px;padding:22px 13px}.main-content{margin-left:190px;padding:24px 18px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gainer-grid{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.topbar-right{width:100%;justify-content:space-between}}
 @media(max-width:620px){.sidebar{position:relative;width:auto;inset:auto;padding:15px;display:block;border-right:0;border-bottom:1px solid var(--border)}.brand{padding:0 5px 15px}.nav-label{display:none}.sidebar .nav-link{display:inline-flex;margin:0 3px 6px 0;padding:9px}.sidebar-tools{display:flex;align-items:end;gap:10px;padding-top:10px}.sidebar-period-control{flex:1;margin:0}.sidebar-clock-card{flex:1;margin:0}.sidebar-bottom{display:none}.main-content{margin:0;padding:22px 14px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-card{min-height:128px;padding:14px}.stat-number{font-size:26px}.stat-top{font-size:10px}.stat-foot{font-size:9px}.filters{grid-template-columns:1fr}.panel{padding:16px}.roster-row{grid-template-columns:1fr;gap:9px}.roster-row select{max-width:none}.add-member-form{flex-direction:column}.topbar-right{align-items:flex-start;flex-direction:column;gap:9px}footer{flex-direction:column}}
+
+/* Compact, readable rankings table: character names get the room, rank columns stay narrow. */
+.rankings-table{table-layout:fixed;min-width:1080px;font-size:13px}
+.rankings-table .col-guild-rank{width:7%}.rankings-table .col-global-rank{width:8%}.rankings-table .col-character{width:18%}.rankings-table .col-job{width:12%}.rankings-table .col-level{width:6%}.rankings-table .col-exp{width:11%}.rankings-table .col-fame{width:7%}.rankings-table .col-quests{width:8%}.rankings-table .col-cards{width:7%}.rankings-table .col-status{width:10%}.rankings-table .col-profile{width:6%}
+.rankings-table th{font-size:10px;letter-spacing:.55px;white-space:normal}
+.rankings-table .sort-button{padding:13px 7px;line-height:1.3}
+.rankings-table td{padding:14px 7px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.rankings-table td:nth-child(1),.rankings-table td:nth-child(2){font-size:12px}
+.rankings-table td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+.rankings-table .character-name{font-size:13px}
+.rankings-table .status-pill{font-size:10px;padding:6px 8px;white-space:nowrap}
+.profile-heading{text-align:center;padding:0 5px}
+.profile-link{display:inline-block;padding:6px 8px;border:1px solid #35517c;border-radius:5px;background:#172947;color:#9fc0ff;text-decoration:none;font-size:10px;font-weight:800;letter-spacing:.3px}
+.profile-link:hover{border-color:var(--blue);background:#20385f;color:#fff}
+@media(max-width:900px){.rankings-table{min-width:1080px}}
+
+/* Job-tier EXP leaderboards and editable, two-sided alt relationships. */
+.gainer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.job-gainer-card{min-width:0;padding:15px 17px;border:1px solid var(--border);border-radius:8px;background:#0f192d}
+.job-gainer-heading{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:3px;border-bottom:1px solid var(--border)}
+.job-gainer-heading h3{margin:0;color:#dce7fa;font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.7px}
+.job-gainer-heading span{color:#8ea4c6;font-size:9px;font-weight:800;letter-spacing:1px}
+.job-gainer-list{min-height:120px}
+.job-gainer-card .gainer-row{padding:10px 1px;gap:10px}
+.job-gainer-card .gainer-rank{width:27px;height:27px;flex-basis:27px}
+.job-gainer-card .gainer-name{font-size:12px}
+.job-gainer-card .gainer-meta{font-size:10px}
+.job-gainer-card .gainer-value{font-size:11px}
+.roster-row{grid-template-columns:minmax(180px,1fr) minmax(300px,1.25fr) auto}
+.alt-link-form{display:grid;grid-template-columns:minmax(130px,1fr) auto auto;align-items:end;gap:7px;min-width:0}
+.alt-link-form label{min-width:0}
+.alt-link-form input{width:100%;min-width:0;padding:9px 10px;font-size:11px}
+.save-alt-button,.unlink-alt-button{padding:9px 11px;border:1px solid #36568b;border-radius:6px;background:#20345e;color:#dce7fa;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.unlink-alt-button{background:#15243e;border-color:#344663;color:#aabbd5}
+.save-alt-button:hover,.unlink-alt-button:hover{background:#294477}
+.roster-member-info{min-width:0}
+@media(max-width:1100px){.roster-row{grid-template-columns:minmax(150px,1fr) minmax(260px,1.2fr) auto}}
+@media(max-width:900px){.gainer-grid{grid-template-columns:1fr}.roster-row{grid-template-columns:1fr;gap:10px}.alt-link-form{grid-template-columns:minmax(120px,1fr) auto auto}}
+@media(max-width:620px){.alt-link-form{grid-template-columns:minmax(0,1fr) auto auto}.job-gainer-card{padding:13px}}
