@@ -83,3 +83,31 @@
 .cancel-remove-button{background:#17243a;border-color:#344663;color:#c4d2e7}
 @media(max-width:900px){.topbar-right{justify-content:flex-start}.roster-row{width:100%;grid-template-columns:1fr;gap:9px}.remove-confirm{justify-content:flex-start}}
 @media(max-width:620px){.topbar-period-control{width:100%}.topbar-period-control select{flex:1}.topbar-timezone{white-space:normal}.rankings-table{min-width:1010px}}
+
+
+/* Manage Roster: balanced page width and consistent alignment. */
+.roster-panel{width:100%;max-width:1160px;margin:0 auto;padding:28px 30px 30px}
+.roster-heading{align-items:center;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--border)}
+.roster-heading-copy{min-width:0}
+.roster-heading h2{font-size:21px;line-height:1.2;margin:5px 0 0}
+.roster-heading .panel-description{font-size:11px;margin-top:7px}
+.roster-heading .record-count{align-self:center;padding:8px 12px;font-size:10px}
+.roster-panel .add-member-form{width:100%;max-width:760px;margin:0 auto 16px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center}
+.roster-panel .add-member-form input{height:40px;padding:0 14px}
+.roster-panel .add-member-form button{height:40px;white-space:nowrap}
+.roster-panel .notice{width:100%;max-width:920px;margin:0 auto 20px;padding:11px 16px;text-align:center}
+.roster-panel .roster-list{width:100%;max-width:1000px;margin:0 auto}
+.roster-panel .roster-row{width:100%;max-width:none;min-height:76px;grid-template-columns:minmax(190px, .95fr) minmax(300px,1.35fr) 86px;gap:18px;padding:14px 14px;align-items:center}
+.roster-panel .roster-member-info{min-width:0}
+.roster-panel .roster-name{font-size:12px;line-height:1.35}
+.roster-panel .roster-meta{line-height:1.55;overflow-wrap:anywhere}
+.roster-panel .alt-link-form{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px;gap:8px;align-items:end;margin:0}
+.roster-panel .alt-link-form label{display:block;min-width:0}
+.roster-panel .alt-link-form .sidebar-tool-label{margin-bottom:5px}
+.roster-panel .alt-link-form input{width:100%;height:34px;padding:0 9px}
+.roster-panel .save-alt-button,.roster-panel .unlink-alt-button{height:34px;min-width:0;padding:0 8px}
+.roster-panel .alt-linked-note{align-self:center;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:#111d33;color:#aabbd4;font-size:10px}
+.roster-panel .remove-button{height:34px;min-width:82px;align-self:center}
+.roster-panel .remove-confirm{grid-column:2 / 4;justify-content:flex-end;min-height:40px}
+@media(max-width:900px){.roster-panel{padding:22px 20px}.roster-panel .roster-row{grid-template-columns:minmax(0,1fr);gap:10px}.roster-panel .remove-confirm{grid-column:auto}.roster-panel .alt-link-form{grid-template-columns:minmax(0,1fr) 58px 62px}}
+@media(max-width:620px){.roster-panel{padding:17px 14px}.roster-heading{align-items:flex-start}.roster-heading h2{font-size:19px}.roster-panel .add-member-form{grid-template-columns:1fr}.roster-panel .add-member-form button{width:100%}.roster-panel .notice{text-align:left}.roster-panel .roster-row{padding:14px 4px}.roster-panel .alt-link-form{grid-template-columns:minmax(0,1fr) 56px 60px}}

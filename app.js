@@ -239,7 +239,7 @@ function sortedRows() {
 }
 function renderRankings() {
   const rows = sortedRows();
-  $("ranking-count").textContent = `${roster.length} MEMBERS`;
+  $("ranking-count").textContent = `${roster.length} CHARACTERS`;
   $("table-count").textContent = `${rows.length} characters shown`;
   const periodLabel = {"12h":"12H","24h":"24H","7d":"7D","30d":"30D","all":"ALL TIME"}[currentPeriod] || currentPeriod.toUpperCase();
   const expHeader = document.querySelector('[data-sort="experience"]');
@@ -313,7 +313,7 @@ function saveMainAlts(mainName, inputValue) {
   return {ok:true};
 }
 function renderRoster() {
-  $("roster-count").textContent = `${roster.length} MEMBERS`;
+  $("roster-count").textContent = `${roster.length} CHARACTERS`;
   if (!roster.length) {
     $("roster-list").innerHTML = `<div class="empty-state">Your roster is empty. Add a character above to get started.</div>`;
     return;
@@ -471,8 +471,18 @@ async function init() {
     console.error("History data unavailable",error);
     $("updated-label").textContent = "HISTORY DATA UNAVAILABLE";
   }
+  // Read the default period from the actual control before the first render,
+  // then sync both selectors. This avoids the first paint using a stale
+  // in-memory period while the controls show a different value.
+  currentPeriod = $("period").value || "12h";
+  $("period-top").value = currentPeriod;
+
   if (historyData.lastUpdated) $("updated-label").textContent = `UPDATED ${new Date(historyData.lastUpdated).toLocaleString()}`;
   else $("updated-label").textContent = "WAITING FOR HISTORY";
+
+  // Render only after roster, alt links and history have all finished loading.
+  // A filter change calls this same function, so the initial view now follows
+  // the exact same rendering path as subsequent period changes.
   renderAll();
 }
 
@@ -501,4 +511,8 @@ $("add-form").addEventListener("submit",event => {
   }
   roster.push(name); roster.sort((a,b) => a.localeCompare(b)); input.value = ""; saveRoster();
 });
-setInterval(tick,1000); tick(); updateLocalTimezone(); init();
+setInterval(tick,1000); tick(); updateLocalTimezone();
+init().catch(error => {
+  console.error("FTS SPORE failed to initialize", error);
+  $("updated-label").textContent = "DATA LOAD ERROR · CHECK CONSOLE";
+});
