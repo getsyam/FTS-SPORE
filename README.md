@@ -1,5 +1,3 @@
-LOL fair. Let's make it an actual README that explains the tracker, how the data works and what everything means, but still has some Spore humour.
-
 # 🍄 FANTASIAMS SPORE GUILD
 
 ### The unofficial Spore Guild Tracker
