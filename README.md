@@ -104,8 +104,8 @@ The tracker uses two main sources:
 
 The data collection workflow runs twice daily:
 
-- 8:00 AM Singapore Time
-- 8:00 PM Singapore Time
+- 0:00 AM GMT+0
+- 12:00 PM GMT+0
 
 The dashboard displays a countdown to the next scheduled update.
 
