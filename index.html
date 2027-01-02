@@ -50,6 +50,17 @@
         <h1 id="page-title">Guild Overview</h1>
       </div>
       <div class="topbar-right">
+        <label class="topbar-period-control" for="period-top">
+          <span>PERIOD</span>
+          <select id="period-top" aria-label="Comparison period">
+            <option value="12h">12 hours</option>
+            <option value="24h">24 hours</option>
+            <option value="7d">7 days</option>
+            <option value="30d">30 days</option>
+            <option value="all">All time</option>
+          </select>
+        </label>
+        <div class="topbar-timezone" id="local-timezone">YOUR LOCAL TIME · GMT+0</div>
         <div class="updated-label" id="updated-label">LOADING DATA</div>
       </div>
     </header>

@@ -360,11 +360,20 @@ function renderRoster() {
   }));
   $("roster-list").querySelectorAll("[data-remove]").forEach(button => button.addEventListener("click",() => {
     const name = button.dataset.remove;
-    roster = roster.filter(n => n.toLowerCase() !== name.toLowerCase());
-    for (const [alt,main] of Object.entries(altLinks)) {
-      if (alt.toLowerCase() === name.toLowerCase() || String(main).toLowerCase() === name.toLowerCase()) delete altLinks[alt];
-    }
-    saveRoster(); saveAlts();
+    const row = button.closest(".roster-row");
+    if (row.querySelector(".remove-confirm")) return;
+    const confirm = document.createElement("div");
+    confirm.className = "remove-confirm";
+    confirm.innerHTML = `<span>Remove <strong>${esc(name)}</strong> from the guild roster?</span><button class="confirm-remove-button" type="button">Confirm</button><button class="cancel-remove-button" type="button">Cancel</button>`;
+    button.replaceWith(confirm);
+    confirm.querySelector(".cancel-remove-button").addEventListener("click",renderRoster);
+    confirm.querySelector(".confirm-remove-button").addEventListener("click",() => {
+      roster = roster.filter(n => n.toLowerCase() !== name.toLowerCase());
+      for (const [alt,main] of Object.entries(altLinks)) {
+        if (alt.toLowerCase() === name.toLowerCase() || String(main).toLowerCase() === name.toLowerCase()) delete altLinks[alt];
+      }
+      saveRoster(); saveAlts();
+    });
   }));
 }
 
@@ -421,6 +430,16 @@ function setView(view) {
   // Keep navigation state in the page UI without exposing hash routes in the URL.
   history.replaceState(null,"",window.location.pathname + window.location.search);
 }
+function updateLocalTimezone() {
+  const offset = -new Date().getTimezoneOffset();
+  const sign = offset >= 0 ? "+" : "−";
+  const hours = Math.floor(Math.abs(offset) / 60);
+  const minutes = Math.abs(offset) % 60;
+  const utc = `GMT${sign}${hours}${minutes ? `:${String(minutes).padStart(2,"0")}` : ""}`;
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
+  const localClock = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("local-timezone").textContent = `LOCAL TIME ${localClock} · ${utc}`;
+}
 function tick() {
   const now = new Date();
   const current = now.getUTCHours()*3600 + now.getUTCMinutes()*60 + now.getUTCSeconds();
@@ -433,6 +452,7 @@ function tick() {
   const serverTime = [now.getUTCHours(),now.getUTCMinutes(),now.getUTCSeconds()].map(value=>String(value).padStart(2,"0")).join(":");
   $("countdown").textContent = `${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m`;
   $("next-label").textContent = `SERVER TIME: ${serverTime} GMT+0`;
+  updateLocalTimezone();
 }
 async function init() {
   let rosterFile = {members:[]};
@@ -470,7 +490,8 @@ document.querySelectorAll(".sort-button").forEach(button => button.addEventListe
 $("member-search").addEventListener("input",renderRankings);
 $("job-filter").addEventListener("change",renderRankings);
 $("status-filter").addEventListener("change",renderRankings);
-$("period").addEventListener("change",() => { currentPeriod = $("period").value; renderAll(); });
+$("period").addEventListener("change",() => { currentPeriod = $("period").value; $("period-top").value = currentPeriod; renderAll(); });
+$("period-top").addEventListener("change",() => { currentPeriod = $("period-top").value; $("period").value = currentPeriod; renderAll(); });
 $("add-form").addEventListener("submit",event => {
   event.preventDefault();
   const input = $("new-member"), name = input.value.trim();
@@ -480,4 +501,4 @@ $("add-form").addEventListener("submit",event => {
   }
   roster.push(name); roster.sort((a,b) => a.localeCompare(b)); input.value = ""; saveRoster();
 });
-setInterval(tick,1000); tick(); init();
+setInterval(tick,1000); tick(); updateLocalTimezone(); init();
