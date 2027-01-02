@@ -1,4 +1,4 @@
-# 🍄 FANTASIAMS SPORE GUILD
+# 🍄 FANTASIA SPORE GUILD
 
 ### The unofficial Spore Guild Tracker
 
