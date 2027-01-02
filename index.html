@@ -15,6 +15,18 @@
     <a class="nav-link" href="#rankings" data-view="rankings"><span>☷</span> Guild Rankings</a>
     <a class="nav-link" href="#roster" data-view="roster"><span>♙</span> Manage Roster</a>
     <div class="sidebar-tools">
+      <div class="sidebar-clock-card">
+        <div class="sidebar-tool-label">NEXT SCHEDULED SNAPSHOT</div>
+        <div class="sidebar-clock-value countdown" id="countdown">--h --m</div>
+        <div class="sidebar-clock-caption" id="next-label">SERVER TIME: --:--:-- GMT+0</div>
+      </div>
+      <div class="sidebar-status-legend">
+        <div class="sidebar-tool-label">ACTIVITY STATUS GUIDE</div>
+        <div class="legend-row"><span class="status-pill status-active">ACTIVE</span><span>Active within 7 days</span></div>
+        <div class="legend-row"><span class="status-pill status-semi">SEMI</span><span>8–29 days</span></div>
+        <div class="legend-row"><span class="status-pill status-inactive">INACTIVE</span><span>30+ days</span></div>
+        <div class="legend-row"><span class="status-pill status-unknown">NO DATA</span><span>No reliable activity data</span></div>
+      </div>
       <label class="sidebar-period-control" for="period">
         <span class="sidebar-tool-label">COMPARISON PERIOD</span>
         <select id="period">
@@ -25,11 +37,6 @@
           <option value="all">All time</option>
         </select>
       </label>
-      <div class="sidebar-clock-card">
-        <div class="sidebar-tool-label">NEXT SCHEDULED SNAPSHOT</div>
-        <div class="sidebar-clock-value countdown" id="countdown">--h --m</div>
-        <div class="sidebar-clock-caption" id="next-label">08:00 / 20:00 SGT</div>
-      </div>
     </div>
     <div class="sidebar-bottom">
       <div class="sidebar-status"><span class="status-dot"></span> Spore guild tracker</div>

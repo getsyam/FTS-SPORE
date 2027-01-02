@@ -69,28 +69,38 @@ function saveAlts() { localStorage.setItem(ALTS_KEY, JSON.stringify(altLinks)); 
 function getRecord(name) { return playersByName[String(name).toLowerCase()] || null; }
 function getCurrent(name) { return getRecord(name)?.current || {}; }
 function getChange(name, period=currentPeriod) { return getRecord(name)?.changes?.[period] || {}; }
+function latestHistorySnapshotSeconds() {
+  // Use one shared snapshot boundary for every character. Using each player's
+  // own latest point makes old, inactive histories look like current 12h gains.
+  let latest = 0;
+  for (const record of Object.values(historyData.players || {})) {
+    const points = Array.isArray(record.chartPoints) ? record.chartPoints : [];
+    const timestamp = Number(points[points.length - 1]?.[0]) || 0;
+    if (timestamp > latest) latest = timestamp;
+  }
+  return latest;
+}
 function getExperience(name) {
   const record = getRecord(name);
   if (!record) return null;
-  // Calculate the selected EXP window directly from the stored history points.
-  // This keeps the rankings table responsive even when an older history JSON
-  // still contains identical precomputed 12h and 24h values.
+  // EXP points represent gains for the snapshot interval ending at that point.
+  // Anchor all periods to the same latest snapshot, matching FantasiaStats'
+  // shared history window and preventing stale characters from reusing old gains.
   const points = Array.isArray(record.chartPoints) ? record.chartPoints : [];
   if (currentPeriod === "all") {
     const total = numericOrNull(record.totalExpGained);
     if (total !== null) return total;
-  } else if (points.length) {
+  } else {
     const duration = {"12h":12*3600000,"24h":24*3600000,"7d":7*86400000,"30d":30*86400000}[currentPeriod];
-    if (duration) {
-      const latestSeconds = Math.max(...points.map(point => Number(point[0]) || 0));
-      if (latestSeconds > 0) {
-        const cutoff = latestSeconds*1000-duration+5*60*1000;
-        return points.reduce((sum,point) => {
-          const timestamp = Number(point[0])*1000;
-          const gained = Number(point[2]);
-          return timestamp > cutoff && timestamp <= latestSeconds*1000 && Number.isFinite(gained) && gained > 0 ? sum+gained : sum;
-        },0);
-      }
+    const latestSeconds = latestHistorySnapshotSeconds();
+    if (duration && latestSeconds > 0) {
+      const latestMs = latestSeconds * 1000;
+      const cutoff = latestMs - duration + 5 * 60 * 1000;
+      return points.reduce((sum,point) => {
+        const timestamp = Number(point[0]) * 1000;
+        const gained = Number(point[2]);
+        return timestamp > cutoff && timestamp <= latestMs && Number.isFinite(gained) && gained > 0 ? sum + gained : sum;
+      },0);
     }
   }
   const value = getChange(name).experience;
@@ -155,9 +165,12 @@ function jobFor(name) {
   const record = getRecord(name);
   const current = record?.current || {};
   const candidates = [
-    record?.jobName,record?.job_name,record?.jobLabel,record?.job_name_en,record?.job,
-    record?.jobId,record?.job_id,current.jobName,current.job_name,current.jobLabel,
-    current.job_name_en,current.job,current.jobId,current.job_id
+    record?.jobName,record?.job_name,record?.jobLabel,record?.job_name_en,record?.job_name_english,
+    record?.jobTitle,record?.job_title,record?.className,record?.class_name,record?.jobClass,record?.job_class,
+    record?.jobCode,record?.job_code,record?.job,record?.jobId,record?.job_id,
+    current.jobName,current.job_name,current.jobLabel,current.job_name_en,current.job_name_english,
+    current.jobTitle,current.job_title,current.className,current.class_name,current.jobClass,current.job_class,
+    current.jobCode,current.job_code,current.job,current.jobId,current.job_id
   ];
   for (const candidate of candidates) {
     const job = normalizeJob(candidate);
@@ -405,16 +418,16 @@ function setView(view) {
 }
 function tick() {
   const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Singapore",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(now);
-  const p = Object.fromEntries(parts.map(x=>[x.type,x.value]));
-  const current = Number(p.hour)*3600+Number(p.minute)*60+Number(p.second);
-  let target = [8*3600,20*3600].find(t=>t>current);
-  if (target===undefined) target=8*3600+86400;
+  const current = now.getUTCHours()*3600 + now.getUTCMinutes()*60 + now.getUTCSeconds();
+  const targets = [0,12*3600];
+  let target = targets.find(value => value > current);
+  if (target === undefined) target = 86400;
   const diff = target-current;
   const hours = Math.floor(diff/3600);
   const minutes = Math.floor((diff%3600)/60);
+  const serverTime = [now.getUTCHours(),now.getUTCMinutes(),now.getUTCSeconds()].map(value=>String(value).padStart(2,"0")).join(":");
   $("countdown").textContent = `${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m`;
-  $("next-label").textContent = target>=86400 ? "Tomorrow · 08:00 SGT" : target===28800 ? "Today · 08:00 SGT" : "Today · 20:00 SGT";
+  $("next-label").textContent = `SERVER TIME: ${serverTime} GMT+0`;
 }
 async function init() {
   let rosterFile = {members:[]};

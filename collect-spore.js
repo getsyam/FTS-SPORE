@@ -125,6 +125,8 @@ function calculatePlayerHistory(data) {
   ]);
   return {
     current,changes,
+    jobName:getJobName(data),
+    jobId:getJobId(data),
     totalExpGained:numericValue(data.total_exp_gained),
     avgExpPerDay:numericValue(data.avg_exp_per_day),
     levelsGained:numericValue(data.levels_gained),
@@ -137,6 +139,25 @@ function calculatePlayerHistory(data) {
   };
 }
 
+function findRankingPayload(value, depth=0) {
+  if (!value || depth > 6) return null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findRankingPayload(item,depth+1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof value !== "object") return null;
+  for (const key of ["rankings","players","characters","results","items"]) {
+    if (Array.isArray(value[key])) return value;
+  }
+  for (const child of Object.values(value)) {
+    const found = findRankingPayload(child,depth+1);
+    if (found) return found;
+  }
+  return null;
+}
 async function getRankingPage(page) {
   const payload = [{page,search:"",job:"all",limit:LIMIT,sortBy:"level"}];
   const response = await fetch(RANKINGS_URL,{
@@ -147,9 +168,22 @@ async function getRankingPage(page) {
   });
   if (!response.ok) throw new Error(`Rankings page ${page}: HTTP ${response.status}`);
   const body = await response.text();
-  const dataLine = body.split("\n").find(line => line.startsWith("1:"));
-  if (!dataLine) throw new Error(`Could not find rankings data on page ${page}`);
-  return JSON.parse(dataLine.slice(2));
+  const candidates = [];
+  for (const line of body.split("\n")) {
+    const colon = line.indexOf(":");
+    if (colon < 1) continue;
+    const chunk = line.slice(colon+1).trim();
+    if (!chunk || chunk[0] !== "{" && chunk[0] !== "[") continue;
+    try { candidates.push(JSON.parse(chunk)); } catch {}
+  }
+  for (const candidate of candidates) {
+    const found = findRankingPayload(candidate);
+    if (found) {
+      const rows = found.rankings || found.players || found.characters || found.results || found.items;
+      return {...found,rankings:rows,totalPages:Number(found.totalPages ?? found.total_pages ?? found.pages ?? found.pagination?.totalPages ?? 1)};
+    }
+  }
+  throw new Error(`Could not locate a rankings array in the official response for page ${page}. Response preview: ${body.slice(0,500)}`);
 }
 async function collectRankings() {
   console.log("Fetching official global rankings...");
@@ -173,49 +207,95 @@ const JOB_NAMES = {
   400:"Thief",410:"Assassin",411:"Hermit",412:"Night Lord",420:"Bandit",421:"Chief Bandit",422:"Shadower",
   500:"Pirate",510:"Brawler",511:"Marauder",512:"Buccaneer",520:"Gunslinger",521:"Outlaw",522:"Corsair"
 };
-function getJobName(player) {
-  if (!player || typeof player !== "object") return null;
-  const values = [
-    player.job_name,player.jobName,player.jobLabel,player.job_name_en,player.job_name_english,
-    player.jobTitle,player.job_title,player.className,player.class_name,
-    player.current?.job_name,player.current?.jobName,player.current?.jobLabel,
-    player.job,player.job_id,player.jobId,player.current?.job_id,player.current?.jobId
-  ];
-  for (const value of values) {
-    if (value && typeof value === "object") {
-      const nested = value.name ?? value.label ?? value.title ?? value.jobName ?? value.job_name ?? value.id ?? value.jobId ?? value.job_id ?? value.code;
-      if (nested !== undefined && nested !== null) {
-        const resolved = typeof nested === "string" && !/^\d+$/.test(nested.trim()) ? nested.trim() : (JOB_NAMES[numericValue(nested)] || null);
-        if (resolved) return resolved;
-      }
-    } else if (typeof value === "string" && value.trim() && !/^\d+$/.test(value.trim())) {
-      return value.trim();
-    } else {
-      const id = numericValue(value);
-      if (id !== null && JOB_NAMES[id]) return JOB_NAMES[id];
+function resolveJobValue(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value.trim()))) {
+    return JOB_NAMES[numericValue(value)] || null;
+  }
+  if (typeof value === "string") return value.trim() || null;
+  if (Array.isArray(value)) {
+    for (const item of value) { const found=resolveJobValue(item); if (found) return found; }
+    return null;
+  }
+  if (typeof value === "object") {
+    for (const key of ["name","label","title","displayName","display_name","jobName","job_name","className","class_name"]) {
+      const found=resolveJobValue(value[key]); if (found) return found;
+    }
+    for (const key of ["id","jobId","job_id","jobCode","job_code","code","value"]) {
+      const found=resolveJobValue(value[key]); if (found) return found;
     }
   }
   return null;
 }
+function jobContainers(player) {
+  if (!player || typeof player !== "object") return [];
+  return [player,player.current,player.character,player.profile,player.stats].filter(value=>value && typeof value === "object");
+}
+function getJobName(player) {
+  for (const container of jobContainers(player)) {
+    const preferred = [
+      "job_name","jobName","jobLabel","job_name_en","job_name_english","jobTitle","job_title",
+      "className","class_name","class","jobClass","job_class","jobCode","job_code","jobId","job_id","job","occupation"
+    ];
+    for (const key of preferred) {
+      if (container[key] !== undefined) {
+        const found=resolveJobValue(container[key]);
+        if (found) return found;
+      }
+    }
+    // Some API versions change the exact property name. Inspect other job/class fields too.
+    for (const [key,value] of Object.entries(container)) {
+      if (!preferred.includes(key) && /(job|class|occupation)/i.test(key)) {
+        const found=resolveJobValue(value);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+function getJobId(player) {
+  for (const container of jobContainers(player)) {
+    for (const key of ["job_id","jobId","job_code","jobCode","classId","class_id"]) {
+      const value=numericValue(container[key]);
+      if (value !== null) return value;
+    }
+    const job=container.job;
+    if (typeof job === "number" || (typeof job === "string" && /^\d+$/.test(job.trim()))) return numericValue(job);
+    if (job && typeof job === "object") {
+      const value=numericValue(job.id ?? job.jobId ?? job.job_id ?? job.code ?? job.value);
+      if (value !== null) return value;
+    }
+  }
+  return null;
+}
+function rankingName(player) {
+  const direct=player?.name ?? player?.characterName ?? player?.character_name ?? player?.username ?? player?.ign;
+  if (typeof direct === "string") return direct.trim();
+  if (direct && typeof direct === "object") return String(direct.name ?? direct.ign ?? "").trim();
+  return "";
+}
 function enrichWithOfficialRankings(players,rankings) {
   const byName = new Map();
   for (const player of rankings) {
-    const name = String(player.name || "").trim().toLowerCase();
+    const name = rankingName(player).toLowerCase();
     if (name) byName.set(name,player);
   }
   let matched = 0, jobs = 0;
   for (const [name,record] of Object.entries(players)) {
     const official = byName.get(name.toLowerCase());
     if (!official) continue;
-    const globalRank = numericValue(official.rank ?? official.globalRank ?? official.global_rank);
-    const jobName = getJobName(official);
+    const globalRank = numericValue(official.rank ?? official.globalRank ?? official.global_rank ?? official.position);
+    const jobName = getJobName(official) || record.jobName || null;
+    const jobId = getJobId(official) ?? numericValue(record.jobId);
     if (globalRank !== null) { record.globalRank = globalRank; matched++; }
     if (jobName) { record.jobName = jobName; jobs++; }
-    const jobId = numericValue(official.job_id ?? official.jobId ?? official.current?.job_id ?? official.current?.jobId ?? (typeof official.job === "number" || (typeof official.job === "string" && /^\d+$/.test(official.job)) ? official.job : null));
     if (jobId !== null) record.jobId = jobId;
     record.rankingSource = "fantasia.ms/rankings";
   }
-  console.log(`Official rankings matched ${matched}/${Object.keys(players).length} tracked characters; job names available for ${jobs}.`);
+  const jobFieldSamples = rankings.slice(0,3).map(player=>Object.fromEntries(Object.entries(player).filter(([key])=>/(job|class|occupation)/i.test(key))));
+  console.log(`Official rankings matched ${matched}/${Object.keys(players).length} tracked characters; job names available for ${jobs}/${matched}.`);
+  if (jobs === 0) console.log("No job fields resolved. Official ranking job-field samples:",JSON.stringify(jobFieldSamples));
+  return {matched,jobs,jobFieldSamples};
 }
 async function fetchPlayerHistory(name) {
   for (let attempt=1;attempt<=MAX_RETRIES;attempt++) {
@@ -271,7 +351,7 @@ async function main() {
   catch (error) { console.warn("Official rankings unavailable; retaining Stats.win rank fallback:",error.message); }
 
   const result=await collectPlayerHistories(names);
-  if (officialRankings) enrichWithOfficialRankings(result.players,officialRankings);
+  const jobDiagnostics = officialRankings ? enrichWithOfficialRankings(result.players,officialRankings) : {matched:0,jobs:0,jobFieldSamples:[],error:"Official rankings unavailable"};
 
   const output={
     lastUpdated:new Date().toISOString(),
@@ -285,6 +365,7 @@ async function main() {
     periods:Object.keys(PERIODS),
     rankingSource:officialRankings ? "fantasia.ms/rankings" : null,
     officialRankingCharacters:officialRankings ? officialRankings.length : 0,
+    jobDiagnostics,
     players:result.players
   };
   fs.mkdirSync("data",{recursive:true});
