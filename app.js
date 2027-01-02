@@ -220,17 +220,39 @@ function sortValue(row,key) {
   if (key === "name" || key === "job") return String(row[key] || "").toLowerCase();
   return Number.isFinite(row[key]) ? row[key] : Infinity;
 }
+function jobCategory(jobName) {
+  const job = String(jobName || "").toLowerCase();
+  if (job === "—" || !job) return "unknown";
+  if (/beginner|noblesse|legend/.test(job)) return "beginner";
+  if (/fighter|crusader|hero|page|white knight|paladin|spearman|dragon knight|dark knight|warrior/.test(job)) return "warrior";
+  if (/wizard|mage|magician|cleric|priest|bishop|arch mage/.test(job)) return "magician";
+  if (/hunter|ranger|bowmaster|crossbowman|sniper|marksman|archer/.test(job)) return "archer";
+  if (/assassin|hermit|night lord|bandit|chief bandit|shadower|thief/.test(job)) return "thief";
+  if (/brawler|marauder|buccaneer|gunslinger|outlaw|corsair|pirate/.test(job)) return "pirate";
+  return "unknown";
+}
 function sortedRows() {
   const search = $("member-search").value.trim().toLowerCase();
-  const jobFilter = $("job-filter").value;
+  const jobFilter = $("job-filter").value.toLowerCase();
   const statusFilter = $("status-filter").value;
-  return roster.map(playerRow).filter(row => {
+  const filtered = roster.map(playerRow).filter(row => {
     const matchesSearch = row.name.toLowerCase().includes(search);
-    const job = String(row.job || "").toLowerCase();
-    const matchesJob = jobFilter === "all" || job === jobFilter.toLowerCase() || job.includes(jobFilter.toLowerCase());
+    const matchesJob = jobFilter === "all" || jobCategory(row.job) === jobFilter;
     const matchesStatus = statusFilter === "all" || row.status === statusFilter;
     return matchesSearch && matchesJob && matchesStatus;
-  }).sort((a,b) => {
+  });
+
+  // Recalculate the guild position within the filtered subset. The position
+  // follows the normal guild ranking order even when another column is sorted.
+  const guildOrder = [...filtered].sort((a,b) => {
+    const ar = Number.isFinite(a.guildRank) ? a.guildRank : Infinity;
+    const br = Number.isFinite(b.guildRank) ? b.guildRank : Infinity;
+    return ar - br || a.name.localeCompare(b.name);
+  });
+  const filteredGuildRanks = new Map(guildOrder.map((row,index) => [row.name.toLowerCase(), index + 1]));
+  filtered.forEach(row => { row.guildRank = filteredGuildRanks.get(row.name.toLowerCase()); });
+
+  return filtered.sort((a,b) => {
     const av = sortValue(a,sortKey), bv = sortValue(b,sortKey);
     let result = typeof av === "string" ? av.localeCompare(bv) : av-bv;
     if (!Number.isFinite(result)) result = 0;
