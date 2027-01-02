@@ -232,8 +232,11 @@ function renderRankings() {
     return;
   }
   $("ranking-body").innerHTML = rows.map(row => {
-    const main = altLinks[row.name] || Object.entries(altLinks).find(([alt]) => alt.toLowerCase() === row.name.toLowerCase())?.[1];
-    const alt = main ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>` : "";
+    const main = getMainFor(row.name);
+    const linkedAlts = getAltsFor(row.name);
+    const alt = main
+      ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>`
+      : linkedAlts.length ? `<span class="alt-label">ALT: ${linkedAlts.map(name => esc(name.toUpperCase())).join(", ")}</span>` : "";
     const exp = row.experience === null ? "—" : shortNum(row.experience);
     return `<tr>
       <td>${num(row.guildRank)}</td><td>${num(row.globalRank)}</td>
@@ -255,31 +258,40 @@ function canonicalRosterName(value) {
   return roster.find(name => name.toLowerCase() === wanted) || null;
 }
 function getMainFor(name) {
-  const entry = Object.entries(altLinks).find(([alt]) => alt.toLowerCase() === name.toLowerCase());
+  const entry = Object.entries(altLinks).find(([alt]) => alt.toLowerCase() === String(name).toLowerCase());
   return entry ? entry[1] : "";
 }
 function getAltsFor(name) {
   return Object.entries(altLinks)
-    .filter(([,main]) => String(main).toLowerCase() === name.toLowerCase())
+    .filter(([,main]) => String(main).toLowerCase() === String(name).toLowerCase())
     .map(([alt]) => canonicalRosterName(alt) || alt)
     .sort((a,b) => a.localeCompare(b));
 }
-function saveAltRelationship(altName, mainInput) {
-  const alt = canonicalRosterName(altName);
-  const typedMain = String(mainInput || "").trim();
-  if (!alt) return {ok:false,message:"Alt character is not in the roster."};
-  if (!typedMain) {
-    delete altLinks[alt];
-    saveAlts();
-    return {ok:true};
+// Alts may be outside the Spore guild. Store every relationship once as alt -> main.
+function saveMainAlts(mainName, inputValue) {
+  const main = canonicalRosterName(mainName);
+  if (!main) return {ok:false,message:"Main character must be in the Spore roster."};
+  if (getMainFor(main)) return {ok:false,message:`${main} is already linked as an alt. Link its alts to its main instead.`};
+  const names = String(inputValue || "").split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+  const unique = new Map();
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (key === main.toLowerCase()) return {ok:false,message:"A character cannot be its own alt."};
+    if (unique.has(key)) continue;
+    const existingMain = getMainFor(name);
+    if (existingMain && existingMain.toLowerCase() !== main.toLowerCase()) {
+      return {ok:false,message:`${name} is already linked to ${existingMain}. Remove that link first.`};
+    }
+    unique.set(key, name);
   }
-  const main = canonicalRosterName(typedMain);
-  if (!main) return {ok:false,message:"Enter a main character that is already in the roster."};
-  if (main.toLowerCase() === alt.toLowerCase()) return {ok:false,message:"A character cannot be its own main account."};
-  if (getMainFor(main)) return {ok:false,message:`${main} is already linked as an alt. Choose its main account instead.`};
-  // Remove any previous link for this alt, then store one canonical alt -> main link.
-  for (const key of Object.keys(altLinks)) if (key.toLowerCase() === alt.toLowerCase()) delete altLinks[key];
-  altLinks[alt] = main;
+  // Replace only this main's outgoing alt list; unrelated relationships remain untouched.
+  for (const [alt, linkedMain] of Object.entries(altLinks)) {
+    if (String(linkedMain).toLowerCase() === main.toLowerCase()) delete altLinks[alt];
+  }
+  for (const name of unique.values()) {
+    const rosterName = canonicalRosterName(name);
+    altLinks[rosterName || name] = main;
+  }
   saveAlts();
   return {ok:true};
 }
@@ -289,7 +301,7 @@ function renderRoster() {
     $("roster-list").innerHTML = `<div class="empty-state">Your roster is empty. Add a character above to get started.</div>`;
     return;
   }
-  $("roster-list").innerHTML = `<datalist id="roster-name-suggestions">${roster.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>` + roster.map((name,index) => {
+  $("roster-list").innerHTML = roster.map((name,index) => {
     const linked = getMainFor(name);
     const linkedAlts = getAltsFor(name);
     const status = statusFor(name);
@@ -300,28 +312,29 @@ function renderRoster() {
         : "MAIN ACCOUNT / UNLINKED";
     return `<div class="roster-row">
       <div class="roster-member-info"><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${esc(jobFor(name))} · ${status.label} · ${relationship}</div></div>
-      <form class="alt-link-form" data-alt-form="${esc(name)}">
-        <label><span class="sidebar-tool-label">ALT ACCOUNT OF</span><input type="text" name="main" list="roster-name-suggestions" value="${esc(linked)}" placeholder="Type main character name" autocomplete="off" maxlength="32"></label>
+      <form class="alt-link-form" data-main-form="${esc(name)}">
+        <label><span class="sidebar-tool-label">ALT ACCOUNT NAMES</span><input type="text" name="alts" value="${esc(linkedAlts.join(", "))}" placeholder="e.g. Joeisbro, OtherAlt" autocomplete="off" maxlength="500" aria-label="Alt account names for ${esc(name)}"></label>
         <button class="save-alt-button" type="submit">Save</button>
-        <button class="unlink-alt-button" type="button" data-unlink="${esc(name)}" title="Remove alt link">Clear</button>
+        <button class="unlink-alt-button" type="button" data-clear-main="${esc(name)}" title="Remove all alt links">Clear</button>
       </form>
       <button class="remove-button" data-remove="${esc(name)}" type="button">Remove</button>
     </div>`;
   }).join("");
-  $("roster-list").querySelectorAll("[data-alt-form]").forEach(form => form.addEventListener("submit",event => {
+  $("roster-list").querySelectorAll("[data-main-form]").forEach(form => form.addEventListener("submit",event => {
     event.preventDefault();
-    const name = form.dataset.altForm;
-    const input = form.elements.main;
-    const result = saveAltRelationship(name,input.value);
+    const input = form.elements.alts;
+    const result = saveMainAlts(form.dataset.mainForm,input.value);
     if (!result.ok) {
       input.setCustomValidity(result.message);
       input.reportValidity();
       input.setCustomValidity("");
     }
   }));
-  $("roster-list").querySelectorAll("[data-unlink]").forEach(button => button.addEventListener("click",() => {
-    const name = button.dataset.unlink;
-    for (const key of Object.keys(altLinks)) if (key.toLowerCase() === name.toLowerCase()) delete altLinks[key];
+  $("roster-list").querySelectorAll("[data-clear-main]").forEach(button => button.addEventListener("click",() => {
+    const main = button.dataset.clearMain;
+    for (const [alt,linkedMain] of Object.entries(altLinks)) {
+      if (String(linkedMain).toLowerCase() === main.toLowerCase()) delete altLinks[alt];
+    }
     saveAlts();
   }));
   $("roster-list").querySelectorAll("[data-remove]").forEach(button => button.addEventListener("click",() => {
@@ -370,7 +383,10 @@ function renderOverview() {
       .sort((a,b) => b.experience-a.experience || a.name.localeCompare(b.name)).slice(0,10);
     const list = gainers.length ? gainers.map((row,index) => {
       const main = getMainFor(row.name);
-      const alt = main ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>` : "";
+      const linkedAlts = getAltsFor(row.name);
+      const alt = main
+        ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>`
+        : linkedAlts.length ? `<span class="alt-label">ALT: ${linkedAlts.map(name => esc(name.toUpperCase())).join(", ")}</span>` : "";
       return `<div class="gainer-row"><div class="gainer-rank">${String(index+1).padStart(2,"0")}</div><div class="gainer-main"><div class="gainer-name">${esc(row.name)}${alt}</div><div class="gainer-meta">${esc(row.job)} · Level ${num(row.level)}</div></div><div class="gainer-value">+${shortNum(row.experience)}</div></div>`;
     }).join("") : `<div class="empty-state">No EXP gains in this job tier.</div>`;
     return `<section class="job-gainer-card"><div class="job-gainer-heading"><h3>${tier.title}</h3><span>TOP 10</span></div><div class="job-gainer-list">${list}</div></section>`;
@@ -385,7 +401,8 @@ function setView(view) {
   document.querySelectorAll(".nav-link").forEach(link => link.classList.toggle("active",link.dataset.view===view));
   document.querySelectorAll(".view").forEach(section => section.classList.toggle("active",section.id===`${view}-view`));
   $("page-title").textContent = titles[view] || titles.overview;
-  history.replaceState(null,"",`#${view}`);
+  // Keep navigation state in the page UI without exposing hash routes in the URL.
+  history.replaceState(null,"",window.location.pathname + window.location.search);
 }
 function tick() {
   const now = new Date();
@@ -422,6 +439,10 @@ async function init() {
 }
 
 document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("click",event => { event.preventDefault(); setView(link.dataset.view); }));
+const brandLink = document.querySelector(".brand");
+if (brandLink) brandLink.addEventListener("click",event => { event.preventDefault(); setView("overview"); });
+// Clean up legacy hash URLs such as #overview when the app loads.
+if (window.location.hash) history.replaceState(null,"",window.location.pathname + window.location.search);
 document.querySelectorAll(".sort-button").forEach(button => button.addEventListener("click",() => {
   const key = button.dataset.sort;
   if (sortKey === key) sortDirection *= -1;
