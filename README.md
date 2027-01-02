@@ -104,8 +104,8 @@ The tracker uses two main sources:
 
 The data collection workflow runs twice daily:
 
-- 0:00 AM GMT+0
-- 12:00 PM GMT+0
+- 0:00 AM UTC+0
+- 12:00 PM UTC+0
 
 The dashboard displays a countdown to the next scheduled update.
 
