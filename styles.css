@@ -153,3 +153,18 @@
 #roster-view .roster-row{width:100%;max-width:none;grid-template-columns:minmax(190px,.85fr) minmax(0,1.35fr) 86px}
 @media(max-width:900px){#roster-view .roster-panel{padding:22px 20px}#roster-view .roster-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){#roster-view .roster-panel{padding:17px 14px}#roster-view .add-member-form{grid-template-columns:1fr}}
+
+/* v21: improve left navigation readability and spacing. */
+.sidebar .nav-label{font-size:10px;letter-spacing:1.5px;margin-bottom:14px}
+.sidebar .nav-link{font-size:14px;line-height:1.35;padding:13px 12px;gap:13px}
+.sidebar .nav-link span{width:19px;font-size:18px;flex:0 0 19px}
+.sidebar .sidebar-tool-label{font-size:9px}
+@media(max-width:620px){
+  .sidebar .nav-link{font-size:13px;padding:10px 11px;gap:9px}
+  .sidebar .nav-link span{font-size:17px;width:18px;flex-basis:18px}
+}
+
+/* Navigation readability update */
+.sidebar .nav-link{font-size:16px;line-height:1.35;padding:13px 12px;gap:13px}
+.sidebar .nav-link span{width:20px;font-size:19px;flex:0 0 20px}
+@media(max-width:620px){.sidebar .nav-link{font-size:15px;padding:10px 11px;gap:9px}.sidebar .nav-link span{font-size:18px;width:19px;flex-basis:19px}}
