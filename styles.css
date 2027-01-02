@@ -54,3 +54,9 @@
 .sidebar-period-control{margin:0}
 .sidebar-clock-caption{font-size:9px;letter-spacing:.1px}
 @media(max-width:620px){.sidebar-tools{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding-top:10px}.sidebar-status-legend{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}.sidebar-status-legend .sidebar-tool-label{grid-column:1/-1}.sidebar-period-control{margin:0}.sidebar-clock-card{margin:0}}
+
+/* Status and compact sortable table headings */
+.status-removed{color:#d6a8f4;background:#30213f}
+.rankings-table .sort-button{display:flex;align-items:center;gap:4px;white-space:nowrap;width:max-content;max-width:100%;padding-left:7px;padding-right:7px}
+.rankings-table .sort-button span{display:inline-block;flex:0 0 auto;padding-left:0;line-height:1}
+.profile-heading{white-space:nowrap}

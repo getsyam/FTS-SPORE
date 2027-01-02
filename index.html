@@ -10,7 +10,6 @@
 <body>
   <aside class="sidebar">
     <a class="brand" href="./"><span class="brand-mark">F</span><span>FTS<span class="brand-dot">.</span></span></a>
-    <div class="nav-label">SPORE WORKSPACE</div>
     <a class="nav-link active" href="#overview" data-view="overview"><span>▦</span> Overview</a>
     <a class="nav-link" href="#rankings" data-view="rankings"><span>☷</span> Guild Rankings</a>
     <a class="nav-link" href="#roster" data-view="roster"><span>♙</span> Manage Roster</a>
@@ -25,6 +24,7 @@
         <div class="legend-row"><span class="status-pill status-active">ACTIVE</span><span>Active within 7 days</span></div>
         <div class="legend-row"><span class="status-pill status-semi">SEMI</span><span>8–29 days</span></div>
         <div class="legend-row"><span class="status-pill status-inactive">INACTIVE</span><span>30+ days</span></div>
+        <div class="legend-row"><span class="status-pill status-removed">REMOVED</span><span>Missing from official rankings</span></div>
         <div class="legend-row"><span class="status-pill status-unknown">NO DATA</span><span>No reliable activity data</span></div>
       </div>
       <label class="sidebar-period-control" for="period">
@@ -39,8 +39,7 @@
       </label>
     </div>
     <div class="sidebar-bottom">
-      <div class="sidebar-status"><span class="status-dot"></span> Spore guild tracker</div>
-      <div class="sidebar-version">FTS COMMUNITY PROJECT</div>
+      <div class="sidebar-status">MADE BY KYRO</div>
     </div>
   </aside>
 
@@ -51,7 +50,6 @@
         <h1 id="page-title">Guild Overview</h1>
       </div>
       <div class="topbar-right">
-        <div class="live-indicator"><span class="status-dot"></span> ROSTER TRACKER</div>
         <div class="updated-label" id="updated-label">LOADING DATA</div>
       </div>
     </header>
@@ -89,7 +87,7 @@
           </select>
           <select id="status-filter" aria-label="Filter by activity status">
             <option value="all">ALL STATUSES</option>
-            <option value="active">ACTIVE</option><option value="semi">SEMI ACTIVE</option><option value="inactive">INACTIVE</option><option value="unknown">NO RECENT DATA</option>
+            <option value="active">ACTIVE</option><option value="semi">SEMI ACTIVE</option><option value="inactive">INACTIVE</option><option value="removed">REMOVED</option><option value="unknown">NO RECENT DATA</option>
           </select>
         </div>
         <div class="table-wrapper">
@@ -108,7 +106,7 @@
               <th><button class="sort-button" data-sort="quests">QUESTS <span></span></button></th>
               <th><button class="sort-button" data-sort="cards">CARDS <span></span></button></th>
               <th><button class="sort-button" data-sort="status">STATUS <span></span></button></th>
-              <th class="profile-heading">PROFILE</th>
+              <th class="profile-heading">FANTASIASTATS</th>
             </tr></thead>
             <tbody id="ranking-body"><tr><td colspan="11" class="empty-state">Loading Spore rankings…</td></tr></tbody>
           </table>
@@ -124,16 +122,12 @@
           <input id="new-member" type="text" maxlength="32" placeholder="Character name" autocomplete="off" required>
           <button type="submit">Add character</button>
         </form>
-        <div class="notice">Alt accounts remain visible as separate rows in Guild Rankings. Linking an alt only adds an “ALT OF [MAIN]” label beneath its name.</div>
-        <div class="roster-actions">
-          <button class="secondary-button" id="export-roster" type="button">Export roster.json</button>
-          <button class="secondary-button" id="export-alts" type="button">Export alt-links.json</button>
-        </div>
+        <div class="notice">Alt accounts remain visible as separate rows in Guild Rankings. Linking an alt only adds an “ALT: [MAIN]” label beneath its name.</div>
         <div id="roster-list" class="roster-list"><div class="empty-state">Loading roster…</div></div>
       </section>
     </section>
 
-    <footer><span>FTS COMMUNITY ANALYTICS</span><span>NOT AN OFFICIAL MAPLESTORY SERVICE</span></footer>
+    <footer><span>MADE BY KYRO</span><span>NOT AN OFFICIAL MAPLESTORY SERVICE</span></footer>
   </main>
   <script src="app.js"></script>
 </body>

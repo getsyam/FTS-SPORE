@@ -4,7 +4,8 @@ const ALTS_KEY = "fts-spore-alt-links-v1";
 const titles = {overview:"Guild Overview",rankings:"Guild Rankings",roster:"Manage Roster"};
 let roster = [];
 let altLinks = {};
-let historyData = {players:{}};
+let historyData = {players:{},removedNames:[]};
+let removedNames = new Set();
 let playersByName = {};
 let guildRanks = {};
 let sortKey = "guildRank";
@@ -125,6 +126,7 @@ function lastActivityDate(record) {
   return last;
 }
 function statusFor(name) {
+  if (removedNames.has(String(name).toLowerCase())) return {key:"removed",label:"Removed",age:null};
   const last = lastActivityDate(getRecord(name));
   if (!last) return {key:"unknown",label:"No recent data",age:null};
   const age = Math.max(0,(Date.now()-last)/86400000);
@@ -136,8 +138,8 @@ function statusHTML(status) { return `<span class="status-pill status-${status.k
 const JOB_NAMES = {
   0:"Beginner",100:"Warrior",110:"Fighter",111:"Crusader",112:"Hero",
   120:"Page",121:"White Knight",122:"Paladin",130:"Spearman",131:"Dragon Knight",132:"Dark Knight",
-  200:"Magician",210:"Fire Poison Wizard",211:"Fire Poison Mage",212:"Fire Poison Arch Mage",
-  220:"Ice Lightning Wizard",221:"Ice Lightning Mage",222:"Ice Lightning Arch Mage",230:"Cleric",231:"Priest",232:"Bishop",
+  200:"Magician",210:"Wizard (F/P)",211:"Mage (F/P)",212:"Arch Mage (F/P)",
+  220:"Wizard (I/L)",221:"Mage (I/L)",222:"Arch Mage (I/L)",230:"Cleric",231:"Priest",232:"Bishop",
   300:"Archer",310:"Hunter",311:"Ranger",312:"Bowmaster",320:"Crossbowman",321:"Sniper",322:"Marksman",
   400:"Thief",410:"Assassin",411:"Hermit",412:"Night Lord",420:"Bandit",421:"Chief Bandit",422:"Shadower",
   500:"Pirate",510:"Brawler",511:"Marauder",512:"Buccaneer",520:"Gunslinger",521:"Outlaw",522:"Corsair"
@@ -146,7 +148,9 @@ function normalizeJob(value) {
   if (typeof value === "string" && value.trim()) {
     const text = value.trim();
     if (/^\d+$/.test(text)) return JOB_NAMES[Number(text)] || "—";
-    return text;
+    const normalized = text.toLowerCase().replace(/\s+/g," ");
+    const aliases = {"fire poison wizard":"Wizard (F/P)","fire poison mage":"Mage (F/P)","fire poison arch mage":"Arch Mage (F/P)","ice lightning wizard":"Wizard (I/L)","ice lightning mage":"Mage (I/L)","ice lightning arch mage":"Arch Mage (I/L)"};
+    return aliases[normalized] || text;
   }
   if (typeof value === "number" && Number.isFinite(value)) return JOB_NAMES[value] || "—";
   if (value && typeof value === "object") {
@@ -212,7 +216,7 @@ function playerRow(name) {
   };
 }
 function sortValue(row,key) {
-  if (key === "status") return ({active:0,semi:1,inactive:2,unknown:3})[row.status];
+  if (key === "status") return ({active:0,semi:1,inactive:2,removed:3,unknown:4})[row.status];
   if (key === "name" || key === "job") return String(row[key] || "").toLowerCase();
   return Number.isFinite(row[key]) ? row[key] : Infinity;
 }
@@ -248,7 +252,7 @@ function renderRankings() {
     const main = getMainFor(row.name);
     const linkedAlts = getAltsFor(row.name);
     const alt = main
-      ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>`
+      ? `<span class="alt-label">ALT: ${esc(main.toUpperCase())}</span>`
       : linkedAlts.length ? `<span class="alt-label">ALT: ${linkedAlts.map(name => esc(name.toUpperCase())).join(", ")}</span>` : "";
     const exp = row.experience === null ? "—" : shortNum(row.experience);
     return `<tr>
@@ -318,8 +322,9 @@ function renderRoster() {
     const linked = getMainFor(name);
     const linkedAlts = getAltsFor(name);
     const status = statusFor(name);
+    const level = numericOrNull(getRecord(name)?.current?.level);
     const relationship = linked
-      ? `ALT OF ${esc(linked)}`
+      ? `ALT: ${esc(linked)}`
       : linkedAlts.length
         ? `MAIN ACCOUNT · ${linkedAlts.length} ALT${linkedAlts.length === 1 ? "" : "S"}: ${linkedAlts.map(esc).join(", ")}`
         : "MAIN ACCOUNT / UNLINKED";
@@ -331,7 +336,7 @@ function renderRoster() {
           <button class="unlink-alt-button" type="button" data-clear-main="${esc(name)}" title="Remove all alt links">Clear</button>
         </form>`;
     return `<div class="roster-row">
-      <div class="roster-member-info"><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${esc(jobFor(name))} · ${status.label} · ${relationship}</div></div>
+      <div class="roster-member-info"><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${esc(jobFor(name))} · LEVEL ${level === null ? "—" : num(level)} · ${status.label} · ${relationship}</div></div>
       ${altEditor}
       <button class="remove-button" data-remove="${esc(name)}" type="button">Remove</button>
     </div>`;
@@ -397,7 +402,7 @@ function renderOverview() {
       const main = getMainFor(row.name);
       const linkedAlts = getAltsFor(row.name);
       const alt = main
-        ? `<span class="alt-label">ALT OF ${esc(main.toUpperCase())}</span>`
+        ? `<span class="alt-label">ALT: ${esc(main.toUpperCase())}</span>`
         : linkedAlts.length ? `<span class="alt-label">ALT: ${linkedAlts.map(name => esc(name.toUpperCase())).join(", ")}</span>` : "";
       return `<div class="gainer-row"><div class="gainer-rank">${String(index+1).padStart(2,"0")}</div><div class="gainer-main"><div class="gainer-name">${esc(row.name)}${alt}</div><div class="gainer-meta">${esc(row.job)} · Level ${num(row.level)}</div></div><div class="gainer-value">+${shortNum(row.experience)}</div></div>`;
     }).join("") : `<div class="empty-state">No EXP gains in this job tier.</div>`;
@@ -441,6 +446,7 @@ async function init() {
   try {
     historyData = await fetchJSON("./data/spore-history.json");
     playersByName = lowerMap(historyData.players || {});
+    removedNames = new Set((historyData.removedNames || []).map(name => String(name).toLowerCase()));
   } catch (error) {
     console.error("History data unavailable",error);
     $("updated-label").textContent = "HISTORY DATA UNAVAILABLE";
@@ -474,6 +480,4 @@ $("add-form").addEventListener("submit",event => {
   }
   roster.push(name); roster.sort((a,b) => a.localeCompare(b)); input.value = ""; saveRoster();
 });
-$("export-roster").addEventListener("click",() => downloadJSON("roster.json",{guild:"Spore",count:roster.length,members:roster}));
-$("export-alts").addEventListener("click",() => downloadJSON("alt-links.json",altLinks));
 setInterval(tick,1000); tick(); init();

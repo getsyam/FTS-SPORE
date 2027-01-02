@@ -201,8 +201,8 @@ async function collectRankings() {
 const JOB_NAMES = {
   0:"Beginner",100:"Warrior",110:"Fighter",111:"Crusader",112:"Hero",
   120:"Page",121:"White Knight",122:"Paladin",130:"Spearman",131:"Dragon Knight",132:"Dark Knight",
-  200:"Magician",210:"Fire Poison Wizard",211:"Fire Poison Mage",212:"Fire Poison Arch Mage",
-  220:"Ice Lightning Wizard",221:"Ice Lightning Mage",222:"Ice Lightning Arch Mage",230:"Cleric",231:"Priest",232:"Bishop",
+  200:"Magician",210:"Wizard (F/P)",211:"Mage (F/P)",212:"Arch Mage (F/P)",
+  220:"Wizard (I/L)",221:"Mage (I/L)",222:"Arch Mage (I/L)",230:"Cleric",231:"Priest",232:"Bishop",
   300:"Archer",310:"Hunter",311:"Ranger",312:"Bowmaster",320:"Crossbowman",321:"Sniper",322:"Marksman",
   400:"Thief",410:"Assassin",411:"Hermit",412:"Night Lord",420:"Bandit",421:"Chief Bandit",422:"Shadower",
   500:"Pirate",510:"Brawler",511:"Marauder",512:"Buccaneer",520:"Gunslinger",521:"Outlaw",522:"Corsair"
@@ -212,7 +212,11 @@ function resolveJobValue(value) {
   if (typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value.trim()))) {
     return JOB_NAMES[numericValue(value)] || null;
   }
-  if (typeof value === "string") return value.trim() || null;
+  if (typeof value === "string") {
+    const text=value.trim();
+    const aliases={"fire poison wizard":"Wizard (F/P)","fire poison mage":"Mage (F/P)","fire poison arch mage":"Arch Mage (F/P)","ice lightning wizard":"Wizard (I/L)","ice lightning mage":"Mage (I/L)","ice lightning arch mage":"Arch Mage (I/L)"};
+    return aliases[text.toLowerCase().replace(/\s+/g," ")] || text || null;
+  }
   if (Array.isArray(value)) {
     for (const item of value) { const found=resolveJobValue(item); if (found) return found; }
     return null;
@@ -351,6 +355,8 @@ async function main() {
   catch (error) { console.warn("Official rankings unavailable; retaining Stats.win rank fallback:",error.message); }
 
   const result=await collectPlayerHistories(names);
+  const officialNameSet = officialRankings ? new Set(officialRankings.map(rankingName).filter(Boolean).map(name=>name.toLowerCase())) : null;
+  const removedNames = officialNameSet ? names.filter(name=>!officialNameSet.has(name.toLowerCase())) : [];
   const jobDiagnostics = officialRankings ? enrichWithOfficialRankings(result.players,officialRankings) : {matched:0,jobs:0,jobFieldSamples:[],error:"Official rankings unavailable"};
 
   const output={
@@ -365,6 +371,7 @@ async function main() {
     periods:Object.keys(PERIODS),
     rankingSource:officialRankings ? "fantasia.ms/rankings" : null,
     officialRankingCharacters:officialRankings ? officialRankings.length : 0,
+    removedNames,
     jobDiagnostics,
     players:result.players
   };
