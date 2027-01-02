@@ -2,7 +2,7 @@
 
 ### The unofficial Spore Guild Tracker
 
-Welcome to the Spore Guild Tracker, a community project built to keep track of our guild's progress, activity and general MapleStory addiction.
+Welcome to the Spore Guild Tracker, a community project built to keep track of our guild's progress, activity and general mushroom game addiction.
 
 **Live tracker:** [https://getsyam.github.io/FTS-SPORE/](https://getsyam.github.io/FTS-SPORE/)
 
