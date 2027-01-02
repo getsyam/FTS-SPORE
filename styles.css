@@ -111,3 +111,34 @@
 .roster-panel .remove-confirm{grid-column:2 / 4;justify-content:flex-end;min-height:40px}
 @media(max-width:900px){.roster-panel{padding:22px 20px}.roster-panel .roster-row{grid-template-columns:minmax(0,1fr);gap:10px}.roster-panel .remove-confirm{grid-column:auto}.roster-panel .alt-link-form{grid-template-columns:minmax(0,1fr) 58px 62px}}
 @media(max-width:620px){.roster-panel{padding:17px 14px}.roster-heading{align-items:flex-start}.roster-heading h2{font-size:19px}.roster-panel .add-member-form{grid-template-columns:1fr}.roster-panel .add-member-form button{width:100%}.roster-panel .notice{text-align:left}.roster-panel .roster-row{padding:14px 4px}.roster-panel .alt-link-form{grid-template-columns:minmax(0,1fr) 56px 60px}}
+
+/* v19: centre Manage Roster consistently and align row actions to one baseline. */
+#roster-view{width:100%;display:none}
+#roster-view.active{display:block}
+#roster-view .roster-panel{width:min(100%,1160px);margin-left:auto;margin-right:auto}
+#roster-view .roster-heading{width:100%;align-items:center}
+#roster-view .roster-heading-copy{flex:1;min-width:0}
+#roster-view .roster-heading .record-count{flex:0 0 auto}
+#roster-view .add-member-form,
+#roster-view .notice,
+#roster-view .roster-list{margin-left:auto;margin-right:auto}
+#roster-view .roster-row{align-items:end;grid-template-columns:minmax(180px,.95fr) minmax(0,1.35fr) 86px}
+#roster-view .roster-member-info{align-self:center}
+#roster-view .alt-link-form{align-items:end}
+#roster-view .alt-link-form label{display:flex;flex-direction:column;justify-content:flex-end;min-height:54px}
+#roster-view .alt-link-form .sidebar-tool-label{line-height:12px;margin-bottom:5px}
+#roster-view .alt-link-form input{height:34px;box-sizing:border-box}
+#roster-view .save-alt-button,
+#roster-view .unlink-alt-button,
+#roster-view .remove-button{height:34px;min-height:34px;align-self:end;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;padding:0 9px}
+#roster-view .alt-linked-note{align-self:end;min-height:34px;display:flex;align-items:center}
+@media(max-width:900px){
+  #roster-view .roster-row{grid-template-columns:minmax(0,1fr);align-items:stretch}
+  #roster-view .roster-member-info{align-self:auto}
+  #roster-view .alt-link-form{align-items:end}
+  #roster-view .remove-button{justify-self:start;align-self:end}
+}
+@media(max-width:620px){
+  #roster-view .roster-heading{align-items:center}
+  #roster-view .roster-panel{margin-left:auto;margin-right:auto}
+}
