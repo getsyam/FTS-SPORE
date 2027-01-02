@@ -184,3 +184,17 @@
 .sidebar-status-legend .legend-row:last-child{padding-bottom:0;border-bottom:0;}
 .sidebar-status-legend .legend-row .status-pill{display:inline-flex;align-items:center;padding:5px 8px;font-size:10px;line-height:1.2;letter-spacing:.35px;}
 @media(max-width:620px){.sidebar-status-legend{display:flex;flex-direction:column;}.sidebar-status-legend .sidebar-tool-label{margin-bottom:12px;}}
+
+
+/* Manage Roster quick search */
+.roster-search-wrap{width:100%;margin:18px 0 12px;}
+.roster-search{display:block;width:100%;min-width:0;padding:12px 14px;font-size:13px;line-height:1.4;background:#0d172a;border:1px solid #2a3b59;border-radius:7px;color:#dce7fa;}
+.roster-search::placeholder{color:#7184a3;}
+.roster-search:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(83,132,255,.12);}
+
+/* Rankings filter toggle for main characters that have linked alts. */
+.filters .filter-toggle{width:100%;min-width:0;padding:10px 12px;border:1px solid #36517a;border-radius:6px;background:#14233d;color:#aebfda;font-family:inherit;font-size:10px;font-weight:800;letter-spacing:.35px;cursor:pointer;white-space:nowrap;}
+.filters .filter-toggle:hover{background:#1b3153;color:#fff;}
+.filters .filter-toggle.active{background:#203b66;border-color:var(--blue);color:#fff;box-shadow:inset 0 0 0 1px rgba(84,136,255,.2);}
+@media(min-width:901px){.filters{grid-template-columns:minmax(180px,2fr) minmax(130px,1fr) minmax(150px,1fr) minmax(170px,1.1fr);}}
+@media(max-width:900px){.filters .filter-toggle{min-height:38px;}}

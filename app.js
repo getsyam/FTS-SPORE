@@ -11,6 +11,7 @@ let guildRanks = {};
 let sortKey = "guildRank";
 let sortDirection = 1;
 let currentPeriod = "12h";
+let mainsWithAltsOnly = false;
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = value => value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("en-US");
@@ -239,7 +240,9 @@ function sortedRows() {
     const matchesSearch = row.name.toLowerCase().includes(search);
     const matchesJob = jobFilter === "all" || jobCategory(row.job) === jobFilter;
     const matchesStatus = statusFilter === "all" || row.status === statusFilter;
-    return matchesSearch && matchesJob && matchesStatus;
+    const isMainWithAlts = !getMainFor(row.name) && getAltsFor(row.name).length > 0;
+    const matchesAltFilter = !mainsWithAltsOnly || isMainWithAlts;
+    return matchesSearch && matchesJob && matchesStatus && matchesAltFilter;
   });
 
   // Recalculate the guild position within the filtered subset. The position
@@ -340,7 +343,18 @@ function renderRoster() {
     $("roster-list").innerHTML = `<div class="empty-state">Your roster is empty. Add a character above to get started.</div>`;
     return;
   }
-  $("roster-list").innerHTML = roster.map((name,index) => {
+  const query = ($("roster-search")?.value || "").trim().toLowerCase();
+  const visibleRoster = roster.map((name,index) => ({name,index})).filter(({name}) => {
+    if (!query) return true;
+    const linked = getMainFor(name);
+    const alts = getAltsFor(name);
+    return [name, jobFor(name), linked, ...alts].some(value => String(value || "").toLowerCase().includes(query));
+  });
+  if (!visibleRoster.length) {
+    $("roster-list").innerHTML = `<div class="empty-state">No guild characters match “${esc(query)}”.</div>`;
+    return;
+  }
+  $("roster-list").innerHTML = visibleRoster.map(({name,index}) => {
     const linked = getMainFor(name);
     const linkedAlts = getAltsFor(name);
     const status = statusFor(name);
@@ -516,8 +530,16 @@ document.querySelectorAll(".sort-button").forEach(button => button.addEventListe
   renderRankings();
 }));
 $("member-search").addEventListener("input",renderRankings);
+$("roster-search").addEventListener("input",renderRoster);
 $("job-filter").addEventListener("change",renderRankings);
 $("status-filter").addEventListener("change",renderRankings);
+$("alts-only-filter").addEventListener("click",() => {
+  mainsWithAltsOnly = !mainsWithAltsOnly;
+  const button = $("alts-only-filter");
+  button.setAttribute("aria-pressed",String(mainsWithAltsOnly));
+  button.classList.toggle("active",mainsWithAltsOnly);
+  renderRankings();
+});
 $("period").addEventListener("change",() => { currentPeriod = $("period").value; $("period-top").value = currentPeriod; renderAll(); });
 $("period-top").addEventListener("change",() => { currentPeriod = $("period-top").value; $("period").value = currentPeriod; renderAll(); });
 $("add-form").addEventListener("submit",event => {

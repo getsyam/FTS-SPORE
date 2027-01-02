@@ -98,6 +98,7 @@
             <option value="all">ALL STATUSES</option>
             <option value="active">ACTIVE</option><option value="semi">SEMI ACTIVE</option><option value="inactive">INACTIVE</option><option value="removed">REMOVED</option><option value="unknown">NO RECENT DATA</option>
           </select>
+          <button id="alts-only-filter" class="filter-toggle" type="button" aria-pressed="false">MAINS WITH ALTS ONLY</button>
         </div>
         <div class="table-wrapper">
           <table class="rankings-table">
@@ -132,6 +133,7 @@
           <button type="submit">Add character</button>
         </form>
         <div class="notice">Alt accounts remain visible as separate rows in Guild Rankings. Linking an alt only adds an “ALT: [MAIN]” label beneath its name.</div>
+        <div class="roster-search-wrap"><input id="roster-search" class="roster-search" type="search" placeholder="Search guild characters..." autocomplete="off" aria-label="Search guild roster"></div>
         <div id="roster-list" class="roster-list"><div class="empty-state">Loading roster…</div></div>
       </section>
     </section>
