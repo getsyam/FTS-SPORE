@@ -438,7 +438,6 @@ function updateLocalTimezone() {
   const utc = `GMT${sign}${hours}${minutes ? `:${String(minutes).padStart(2,"0")}` : ""}`;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
   const localClock = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
-  $("local-timezone").textContent = `LOCAL TIME ${localClock} · ${utc}`;
 }
 function tick() {
   const now = new Date();
@@ -469,7 +468,6 @@ async function init() {
     removedNames = new Set((historyData.removedNames || []).map(name => String(name).toLowerCase()));
   } catch (error) {
     console.error("History data unavailable",error);
-    $("updated-label").textContent = "HISTORY DATA UNAVAILABLE";
   }
   // Read the default period from the actual control before the first render,
   // then sync both selectors. This avoids the first paint using a stale
@@ -477,8 +475,6 @@ async function init() {
   currentPeriod = $("period").value || "12h";
   $("period-top").value = currentPeriod;
 
-  if (historyData.lastUpdated) $("updated-label").textContent = `UPDATED ${new Date(historyData.lastUpdated).toLocaleString()}`;
-  else $("updated-label").textContent = "WAITING FOR HISTORY";
 
   // Render only after roster, alt links and history have all finished loading.
   // A filter change calls this same function, so the initial view now follows
@@ -514,5 +510,4 @@ $("add-form").addEventListener("submit",event => {
 setInterval(tick,1000); tick(); updateLocalTimezone();
 init().catch(error => {
   console.error("FTS SPORE failed to initialize", error);
-  $("updated-label").textContent = "DATA LOAD ERROR · CHECK CONSOLE";
 });

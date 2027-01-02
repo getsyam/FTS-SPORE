@@ -142,3 +142,14 @@
   #roster-view .roster-heading{align-items:center}
   #roster-view .roster-panel{margin-left:auto;margin-right:auto}
 }
+
+
+/* v20: use the full content width for Manage Roster and remove centered narrow columns. */
+#roster-view .roster-panel{width:100%;max-width:none;margin:0;padding:26px 28px 30px}
+#roster-view .roster-heading{width:100%;margin-left:0;margin-right:0}
+#roster-view .add-member-form{width:100%;max-width:none;margin-left:0;margin-right:0;grid-template-columns:minmax(0,1fr) 150px}
+#roster-view .notice{width:100%;max-width:none;margin-left:0;margin-right:0;text-align:left}
+#roster-view .roster-list{width:100%;max-width:none;margin-left:0;margin-right:0}
+#roster-view .roster-row{width:100%;max-width:none;grid-template-columns:minmax(190px,.85fr) minmax(0,1.35fr) 86px}
+@media(max-width:900px){#roster-view .roster-panel{padding:22px 20px}#roster-view .roster-row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){#roster-view .roster-panel{padding:17px 14px}#roster-view .add-member-form{grid-template-columns:1fr}}
