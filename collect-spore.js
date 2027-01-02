@@ -180,7 +180,8 @@ async function getRankingPage(page) {
     const found = findRankingPayload(candidate);
     if (found) {
       const rows = found.rankings || found.players || found.characters || found.results || found.items;
-      return {...found,rankings:rows,totalPages:Number(found.totalPages ?? found.total_pages ?? found.pages ?? found.pagination?.totalPages ?? 1)};
+      const pageCountValue = found.totalPages ?? found.total_pages ?? found.pages ?? found.pagination?.totalPages ?? found.pagination?.total_pages;
+      return {...found,rankings:rows,totalPages:pageCountValue == null ? null : Number(pageCountValue)};
     }
   }
   throw new Error(`Could not locate a rankings array in the official response for page ${page}. Response preview: ${body.slice(0,500)}`);
@@ -189,13 +190,22 @@ async function collectRankings() {
   console.log("Fetching official global rankings...");
   const first = await getRankingPage(1);
   const rankings = [...(first.rankings || [])];
-  const totalPages = Number(first.totalPages || 1);
-  for (let page=2;page<=totalPages;page++) {
+  const totalPages = first.totalPages;
+  // A full first page without pagination metadata may be only a partial ranking.
+  // Never use it to mark tracked characters as removed.
+  if (totalPages == null && rankings.length >= LIMIT) {
+    throw new Error("Official rankings response did not include pagination metadata; refusing to classify missing characters as removed.");
+  }
+  const pageCount = totalPages == null ? 1 : totalPages;
+  if (!Number.isInteger(pageCount) || pageCount < 1) throw new Error("Official rankings returned invalid pagination metadata.");
+  for (let page=2;page<=pageCount;page++) {
     await sleep(RANKINGS_DELAY_MS);
     const result = await getRankingPage(page);
-    rankings.push(...(result.rankings || []));
-    if (page%20===0 || page===totalPages) console.log(`Official ranking pages: ${page}/${totalPages}`);
+    if (!Array.isArray(result.rankings)) throw new Error(`Official rankings page ${page} was incomplete.`);
+    rankings.push(...result.rankings);
+    if (page%20===0 || page===pageCount) console.log(`Official ranking pages: ${page}/${pageCount}`);
   }
+  if (!rankings.length) throw new Error("Official rankings returned no characters; refusing to update removed statuses.");
   return rankings;
 }
 const JOB_NAMES = {
@@ -352,11 +362,21 @@ async function main() {
 
   let officialRankings=null;
   try { officialRankings=await collectRankings(); }
-  catch (error) { console.warn("Official rankings unavailable; retaining Stats.win rank fallback:",error.message); }
+  catch (error) { console.warn("Official rankings unavailable or incomplete; preserving previous removed statuses:",error.message); }
+
+  // Keep prior confirmed REMOVED statuses if the current official ranking check
+  // failed. An unavailable or partial response must never turn REMOVED into INACTIVE.
+  let previousRemovedNames=[];
+  try {
+    const previous=JSON.parse(fs.readFileSync("data/spore-history.json","utf8"));
+    if (Array.isArray(previous.removedNames)) previousRemovedNames=previous.removedNames;
+  } catch {}
 
   const result=await collectPlayerHistories(names);
-  const officialNameSet = officialRankings ? new Set(officialRankings.map(rankingName).filter(Boolean).map(name=>name.toLowerCase())) : null;
-  const removedNames = officialNameSet ? names.filter(name=>!officialNameSet.has(name.toLowerCase())) : [];
+  const officialNameSet = officialRankings ? new Set(officialRankings.map(rankingName).filter(Boolean).map(name=>name.trim().toLowerCase())) : null;
+  const removedNames = officialNameSet
+    ? names.filter(name=>!officialNameSet.has(name.trim().toLowerCase()))
+    : previousRemovedNames;
   const jobDiagnostics = officialRankings ? enrichWithOfficialRankings(result.players,officialRankings) : {matched:0,jobs:0,jobFieldSamples:[],error:"Official rankings unavailable"};
 
   const output={
@@ -370,6 +390,7 @@ async function main() {
     failed:result.failed,
     periods:Object.keys(PERIODS),
     rankingSource:officialRankings ? "fantasia.ms/rankings" : null,
+    rankingCheckComplete:Boolean(officialRankings),
     officialRankingCharacters:officialRankings ? officialRankings.length : 0,
     removedNames,
     jobDiagnostics,
