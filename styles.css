@@ -43,3 +43,5 @@
 @media(max-width:1100px){.roster-row{grid-template-columns:minmax(150px,1fr) minmax(260px,1.2fr) auto}}
 @media(max-width:900px){.gainer-grid{grid-template-columns:1fr}.roster-row{grid-template-columns:1fr;gap:10px}.alt-link-form{grid-template-columns:minmax(120px,1fr) auto auto}}
 @media(max-width:620px){.alt-link-form{grid-template-columns:minmax(0,1fr) auto auto}.job-gainer-card{padding:13px}}
+
+.alt-linked-note{min-width:180px;padding:10px 12px;border:1px solid #2a3b59;border-radius:6px;background:#111d33;color:#91a7cb;font-size:10px}.alt-linked-note strong{color:#dce7fa}

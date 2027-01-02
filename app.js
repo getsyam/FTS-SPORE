@@ -310,13 +310,16 @@ function renderRoster() {
       : linkedAlts.length
         ? `MAIN ACCOUNT · ${linkedAlts.length} ALT${linkedAlts.length === 1 ? "" : "S"}: ${linkedAlts.map(esc).join(", ")}`
         : "MAIN ACCOUNT / UNLINKED";
+    const altEditor = linked
+      ? `<div class="alt-linked-note">Linked to main: <strong>${esc(linked)}</strong></div>`
+      : `<form class="alt-link-form" data-main-form="${esc(name)}">
+          <label><span class="sidebar-tool-label">ALT ACCOUNT NAMES</span><input type="text" name="alts" value="${esc(linkedAlts.join(", "))}" placeholder="Enter alt character names" autocomplete="off" maxlength="500" aria-label="Alt account names for ${esc(name)}"></label>
+          <button class="save-alt-button" type="submit">Save</button>
+          <button class="unlink-alt-button" type="button" data-clear-main="${esc(name)}" title="Remove all alt links">Clear</button>
+        </form>`;
     return `<div class="roster-row">
       <div class="roster-member-info"><div class="roster-name">${esc(name)}</div><div class="roster-meta">#${index+1} · ${esc(jobFor(name))} · ${status.label} · ${relationship}</div></div>
-      <form class="alt-link-form" data-main-form="${esc(name)}">
-        <label><span class="sidebar-tool-label">ALT ACCOUNT NAMES</span><input type="text" name="alts" value="${esc(linkedAlts.join(", "))}" placeholder="e.g. Joeisbro, OtherAlt" autocomplete="off" maxlength="500" aria-label="Alt account names for ${esc(name)}"></label>
-        <button class="save-alt-button" type="submit">Save</button>
-        <button class="unlink-alt-button" type="button" data-clear-main="${esc(name)}" title="Remove all alt links">Clear</button>
-      </form>
+      ${altEditor}
       <button class="remove-button" data-remove="${esc(name)}" type="button">Remove</button>
     </div>`;
   }).join("");
@@ -356,16 +359,12 @@ function renderOverview() {
   const changes = name => getChange(name);
   const anchor = parseTimestamp(historyData.lastUpdated) || Date.now();
   const start = periodStart(currentPeriod,anchor);
-  const newPlayers = roster.filter(name => {
-    const firstSeen = parseTimestamp(getRecord(name)?.firstSeen);
-    return Number.isFinite(firstSeen) && firstSeen > start && firstSeen <= anchor;
-  }).length;
   const total = key => roster.reduce((sum,name) => {
     const value = Number(changes(name)[key]);
     return sum + (Number.isFinite(value) && value > 0 ? value : 0);
   },0);
   const exp = rows.reduce((sum,row) => sum + Math.max(0,row.experience || 0),0);
-  $("stat-new").textContent = num(newPlayers);
+  $("stat-members").textContent = num(roster.length);
   $("stat-levels").textContent = num(total("level"));
   $("stat-exp").textContent = shortNum(exp);
   $("stat-fame").textContent = num(total("fame"));
